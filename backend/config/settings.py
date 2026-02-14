@@ -26,16 +26,8 @@ class Settings(BaseSettings):
     bl_api_key: str = Field("", alias="BL_API_KEY")
     blaxel_region: str = "us-pdx-1"
 
-    # --- Data Source API Keys ---
-    newsapi_key: str = ""
-    alpha_vantage_key: str = ""
-    reddit_client_id: str = ""
-    reddit_client_secret: str = ""
-
     # --- Feature Toggles ---
-    use_simulated_data: bool = True
-    enable_reddit: bool = True
-    enable_polymarket: bool = True
+    # Data is always simulated via LLM
 
     # --- Pipeline Config ---
     num_analyst_agents: int = 5

@@ -7,10 +7,7 @@ See: docs/architecture/LLD_layer_0.md § 4
 import asyncio
 import logging
 from agents.base import _sse_publish
-from config.settings import settings
 from models.state import PipelineState
-from graph.layer_0.scrapers.financial import fetch_financial_data
-from graph.layer_0.scrapers.news import fetch_news_data
 from graph.layer_0.scrapers.simulator import simulate_financial_data, simulate_news_data
 
 logger = logging.getLogger(__name__)
@@ -38,18 +35,12 @@ async def layer_0_gather(state: PipelineState) -> dict:
         _publish_now({"event": "agent_start", "layer": 0, "agent_id": "news_scraper"}),
     )
 
-    # Fetch financial + news data in parallel
-    if settings.use_simulated_data:
-        logger.info(f"Using simulated data for {ticker}")
-        financial_raw, news_raw = await asyncio.gather(
-            simulate_financial_data(ticker),
-            simulate_news_data(ticker),
-        )
-    else:
-        financial_raw, news_raw = await asyncio.gather(
-            fetch_financial_data(ticker),
-            fetch_news_data(ticker),
-        )
+    # Fetch financial + news data in parallel (simulated via LLM)
+    logger.info(f"Using simulated data for {ticker}")
+    financial_raw, news_raw = await asyncio.gather(
+        simulate_financial_data(ticker),
+        simulate_news_data(ticker),
+    )
 
     # Notify both complete
     await asyncio.gather(
