@@ -77,22 +77,24 @@ class PipelineState(TypedDict):
 # ─────────────────────────────────────────────
 
 class SandboxState(TypedDict):
-    """State for the sandbox subgraph (one policy negotiation)."""
+    """State for the sandbox subgraph (one policy negotiation).
+
+    Uses a single shared conversation log.  Each round has exactly
+    1 Critic message + 1 DM message (DMs rotate round-robin).
+    """
 
     # Input
     move_document: dict
     ticker: str
 
-    # Conversation logs
-    i1: list[ConversationEntry]     # Critic <-> D1
-    i2: list[ConversationEntry]     # Critic <-> D2
-    i3: list[ConversationEntry]     # Critic <-> D3
+    # Single shared conversation log (Critic + rotating DMs)
+    conversation: list[ConversationEntry]
 
     # Round tracking
     current_round: int
     max_rounds: int
 
-    # Scoring (populated after round 10)
+    # Scoring (populated after final round)
     scores: dict
     total_score: int
 

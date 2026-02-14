@@ -4,6 +4,10 @@ Layer 2 reduce node — collects m1–m15 into parent state.
 See: docs/architecture/LLD_layer_2.md § 4.3
 """
 
+import logging
+
+log = logging.getLogger("layer_2.reduce")
+
 
 def layer_2_reduce(state: dict) -> dict:
     """
@@ -17,6 +21,7 @@ def layer_2_reduce(state: dict) -> dict:
     in rank_and_output.
     """
     moves = state.get("move_suggestions", [])
+    log.info("Layer 2 REDUCE — %d total moves in state", len(moves))
 
     return {
         "status_updates": [

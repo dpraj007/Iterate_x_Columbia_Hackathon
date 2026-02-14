@@ -84,13 +84,11 @@ async def run_single_move(
     print(f"  Agents: 1 Critic + 3 Decision Makers (D1, D2, D3)")
     print(f"{'='*60}")
 
-    # Build fresh state for this move (conversation logs start empty)
+    # Build fresh state for this move (conversation log starts empty)
     subgraph_input = {
         "move_document": move_document,
         "ticker": ticker,
-        "i1": [],
-        "i2": [],
-        "i3": [],
+        "conversation": [],
         "current_round": 0,
         "max_rounds": max_rounds,
         "scores": {},
@@ -131,31 +129,26 @@ async def run_single_move(
     sandbox_out = os.path.join(output_dir, "sandbox", move_id)
     os.makedirs(sandbox_out, exist_ok=True)
 
-    # Conversation transcripts as readable markdown
-    dm_labels = [
-        ("i1", "D1_Growth_Strategist"),
-        ("i2", "D2_Operational_Pragmatist"),
-        ("i3", "D3_Stakeholder_Value_Advocate"),
-    ]
-    for log_key, dm_name in dm_labels:
-        transcript = format_transcript(final_state[log_key])
-        transcript_path = os.path.join(sandbox_out, f"{log_key}_{dm_name}.md")
-        with open(transcript_path, "w", encoding="utf-8") as f:
-            f.write(
-                f"# Negotiation Transcript: Critic vs {dm_name.replace('_', ' ')}\n"
-            )
-            f.write(
-                f"**Move:** {move_id} | **Ticker:** {ticker} "
-                f"| **Rounds:** {max_rounds}\n\n---\n\n"
-            )
-            f.write(transcript)
-        print(f"  Written: {transcript_path}")
+    # Conversation transcript as readable markdown (single shared thread)
+    conversation = final_state.get("conversation", [])
+    transcript = format_transcript(conversation)
+    transcript_path = os.path.join(sandbox_out, "conversation.md")
+    with open(transcript_path, "w", encoding="utf-8") as f:
+        f.write(
+            f"# Negotiation Transcript: Critic vs Decision Makers\n"
+        )
+        f.write(
+            f"**Move:** {move_id} | **Ticker:** {ticker} "
+            f"| **Rounds:** {max_rounds}\n\n---\n\n"
+        )
+        f.write(transcript)
+    print(f"  Written: {transcript_path}")
 
     # Raw conversation logs as JSON
     logs_json_path = os.path.join(sandbox_out, "conversation_logs.json")
     with open(logs_json_path, "w", encoding="utf-8") as f:
         json.dump(
-            {"i1": final_state["i1"], "i2": final_state["i2"], "i3": final_state["i3"]},
+            {"conversation": conversation},
             f,
             indent=2,
         )

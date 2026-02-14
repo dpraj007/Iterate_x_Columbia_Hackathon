@@ -5,7 +5,7 @@ See: docs/architecture/LLD_pipeline.md § 7
 """
 
 from pydantic import BaseModel
-from typing import Optional
+from typing import Any, Optional
 
 
 class AnalyzeRequest(BaseModel):
@@ -33,17 +33,22 @@ class MoveResult(BaseModel):
     """A scored move in the final output."""
     move_id: str
     total_score: int
-    scores_by_agent: dict[str, ScoreBreakdown]
+    scores_by_agent: dict[str, Any]
     move_document: dict
+    skipped: Optional[bool] = None
+    reason: Optional[str] = None
 
 
 class AnalysisResult(BaseModel):
-    """Complete analysis results."""
-    recommended_moves: list[MoveResult]
-    other_moves: list[MoveResult]
-    f1: str
-    f2: str
-    conversation_logs: list[dict]
+    """Analysis results — populated incrementally as layers complete."""
+    recommended_moves: list[dict] = []
+    other_moves: list[dict] = []
+    f1: str = ""
+    f2: str = ""
+    move_suggestions: list[dict] = []
+    conversation_logs: list[dict] = []
+    financial_data_raw: str = ""
+    news_data_raw: str = ""
 
 
 class AnalysisStatus(BaseModel):

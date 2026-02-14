@@ -10,6 +10,7 @@ See: docs/architecture/LLD_layer_0.md
 """
 
 import asyncio
+import logging
 from models.state import PipelineState
 from agents.base import call_llm
 from config.personas import (
@@ -18,6 +19,8 @@ from config.personas import (
 )
 from graph.layer_0.templates import FINANCIAL_DATA_TEMPLATE, NEWS_DATA_TEMPLATE
 
+log = logging.getLogger("layer_0")
+
 
 async def layer_0_synthesize(state: PipelineState) -> dict:
     """
@@ -25,6 +28,8 @@ async def layer_0_synthesize(state: PipelineState) -> dict:
     Runs two LLM calls in parallel using asyncio.gather.
     """
     ticker = state["company_ticker"]
+    log.info("Layer 0 START — synthesizing data for %s", ticker)
+    log.info("  Calling LLM x2 in parallel (financial + news)...")
 
     financial_prompt = (
         f"Generate a synthetic financial data package for the company "
@@ -38,7 +43,7 @@ async def layer_0_synthesize(state: PipelineState) -> dict:
     news_prompt = (
         f"Generate a synthetic news and sentiment brief for the company "
         f"with ticker {ticker}.\n\n"
-        f"Here is an example for a different company (NovaTech Inc., NVTK). "
+        f"Here is an example for a different company (NovaTech Inc., N reduce). "
         f"Follow the EXACT same structure, section headers, and formatting, "
         f"but generate completely new data for {ticker}:\n\n"
         f"{NEWS_DATA_TEMPLATE}"
@@ -54,6 +59,9 @@ async def layer_0_synthesize(state: PipelineState) -> dict:
             user_prompt=news_prompt,
         ),
     )
+
+    log.info("  Layer 0 DONE — financial=%d chars, news=%d chars",
+             len(financial_raw), len(news_raw))
 
     return {
         "financial_data_raw": financial_raw,

@@ -1,5 +1,5 @@
 """
-Conversation log management — append, format, read for i1, i2, i3.
+Conversation log management — append, format, read for shared conversation.
 
 See: docs/architecture/LLD_sandbox.md § 10
 """

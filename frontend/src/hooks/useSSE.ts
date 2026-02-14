@@ -18,7 +18,13 @@ export function useSSE(analysisId: string) {
   >("connecting");
 
   useEffect(() => {
-    const source = new EventSource(`/api/stream/${analysisId}`);
+    // Connect directly to the backend, bypassing Next.js rewrite proxy.
+    // The proxy has a ~30s timeout that kills long-lived SSE streams.
+    const backendUrl =
+      process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+    const source = new EventSource(
+      `${backendUrl}/api/stream/${analysisId}`
+    );
 
     source.onopen = () => setStatus("connected");
 
@@ -37,8 +43,11 @@ export function useSSE(analysisId: string) {
     };
 
     source.onerror = () => {
-      setStatus("error");
-      source.close();
+      // EventSource fires onerror on temporary disconnects and will
+      // auto-reconnect. Only treat it as fatal if the browser gave up.
+      if (source.readyState === EventSource.CLOSED) {
+        setStatus("error");
+      }
     };
 
     return () => source.close();

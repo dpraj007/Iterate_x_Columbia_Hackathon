@@ -221,13 +221,11 @@ async def main():
         print(f"  ({idx}/{len(substantive)}) {mid}: Negotiating — {title}")
         move_start = time.time()
 
-        # Fresh state per move (conversation logs start empty)
+        # Fresh state per move (conversation log starts empty)
         subgraph_input = {
             "move_document": move,
             "ticker": ticker,
-            "i1": [],
-            "i2": [],
-            "i3": [],
+            "conversation": [],
             "current_round": 0,
             "max_rounds": num_rounds,
             "scores": {},
@@ -244,26 +242,21 @@ async def main():
         # Write conversation logs + scores immediately
         sandbox_dir = os.path.join(base_dir, "sandbox", mid)
 
-        # Conversation transcripts
-        dm_labels = [
-            ("i1", "D1_Growth_Strategist"),
-            ("i2", "D2_Operational_Pragmatist"),
-            ("i3", "D3_Stakeholder_Value_Advocate"),
-        ]
-        for log_key, dm_name in dm_labels:
-            transcript = format_transcript(result[log_key])
-            _save(
-                os.path.join(sandbox_dir, f"{log_key}_{dm_name}.md"),
-                f"# Negotiation: Critic vs {dm_name.replace('_', ' ')}\n"
-                f"**Move:** {mid} | **Ticker:** {ticker} "
-                f"| **Rounds:** {num_rounds}\n\n---\n\n"
-                + transcript,
-            )
+        # Conversation transcript (single shared thread)
+        conversation = result.get("conversation", [])
+        transcript = format_transcript(conversation)
+        _save(
+            os.path.join(sandbox_dir, "conversation.md"),
+            f"# Negotiation: Critic vs Decision Makers\n"
+            f"**Move:** {mid} | **Ticker:** {ticker} "
+            f"| **Rounds:** {num_rounds}\n\n---\n\n"
+            + transcript,
+        )
 
         # Raw JSON logs
         _save_json(
             os.path.join(sandbox_dir, "conversation_logs.json"),
-            {"i1": result["i1"], "i2": result["i2"], "i3": result["i3"]},
+            {"conversation": conversation},
         )
 
         # Scores
@@ -298,7 +291,7 @@ async def main():
             "move_id": mid, "total_score": score, "scores_by_agent": agent_scores,
         })
         all_logs.append({
-            "move_id": mid, "i1": result["i1"], "i2": result["i2"], "i3": result["i3"],
+            "move_id": mid, "conversation": result.get("conversation", []),
         })
 
     print(f"  Sandbox done in {time.time() - ts:.1f}s")

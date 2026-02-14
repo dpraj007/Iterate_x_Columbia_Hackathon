@@ -5,9 +5,12 @@ Each invocation produces 3 moves (low, medium, high risk).
 See: docs/architecture/LLD_layer_2.md § 4.2
 """
 
+import logging
 import re
 from agents.base import call_llm
 from config.personas import MOVE_GENERATION_PROMPT
+
+log = logging.getLogger("layer_2.analyst")
 
 
 async def analyst_agent(state: dict) -> dict:
@@ -18,6 +21,8 @@ async def analyst_agent(state: dict) -> dict:
     """
     persona = state["persona"]
     ticker = state["ticker"]
+
+    log.info("Analyst '%s' (%s) START for %s", persona["name"], persona["id"], ticker)
 
     prompt = MOVE_GENERATION_PROMPT.format(
         ticker=ticker,
@@ -31,6 +36,8 @@ async def analyst_agent(state: dict) -> dict:
     )
 
     moves = _parse_three_moves(raw_response, persona, ticker)
+    move_ids = [m["move_id"] for m in moves]
+    log.info("Analyst '%s' DONE — %d moves: %s", persona["name"], len(moves), move_ids)
 
     return {
         "move_suggestions": moves,

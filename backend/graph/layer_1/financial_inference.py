@@ -8,9 +8,12 @@ See: docs/architecture/LLD_layer_1.md
 """
 
 import asyncio
+import logging
 from agents.base import call_llm
 from agents.chunker import split_into_chunks
 from config.personas import FINANCIAL_CHUNK_INFERENCE_PERSONA
+
+log = logging.getLogger("layer_1.financial")
 
 
 async def _infer_chunk(ticker: str, chunk: str, chunk_index: int) -> str:
@@ -41,6 +44,7 @@ async def financial_inference_agent(state: dict) -> dict:
     raw_data = state["raw_data"]
 
     chunks = split_into_chunks(raw_data, chunk_size=20)
+    log.info("Financial inference START — %d chunks from %d chars", len(chunks), len(raw_data))
     inferences: list[str] = []
 
     # Process chunks in pairs — 2 parallel LLM calls at a time
@@ -51,11 +55,15 @@ async def financial_inference_agent(state: dict) -> dict:
 
         results = await asyncio.gather(*tasks)
         inferences.extend(results)
+        processed = min(i + 2, len(chunks))
+        log.info("  Chunk pair %d done (%d/%d chunks processed)", (i // 2) + 1, processed, len(chunks))
 
     # Assemble F1 document
     header = f"# Financial Inference — {ticker}\n"
     body = "\n\n---\n\n".join(inferences)
     f1 = f"{header}\n{body}\n"
+
+    log.info("Financial inference DONE — F1=%d chars", len(f1))
 
     return {
         "f1_financial_inference": f1,

@@ -1,17 +1,17 @@
 """
-Sandbox subgraph — LangGraph subgraph for one policy negotiation (10 rounds).
+Sandbox subgraph — LangGraph subgraph for one policy negotiation.
 
-Flow:
-  START → critic_round_1 → dm_respond → round_check
-      → (if round < 10) → critic_individual → dm_respond → (loop)
-      → (if round == 10) → score_move → END
+Flow (single shared conversation, 1 Critic + 1 DM per round):
+  START → critic_respond → dm_respond → round_check
+      → (if round < max_rounds) → critic_respond → dm_respond → (loop)
+      → (if round >= max_rounds) → score_move → END
 
 See: docs/architecture/LLD_sandbox.md § 7
 """
 
 from langgraph.graph import StateGraph, START, END
 from models.state import SandboxState
-from graph.sandbox.critic import critic_round_1, critic_individual
+from graph.sandbox.critic import critic_respond
 from graph.sandbox.decision_maker import dm_respond
 from graph.sandbox.scoring import score_move
 
@@ -21,27 +21,23 @@ def build_sandbox_subgraph():
     builder = StateGraph(SandboxState)
 
     # Nodes
-    builder.add_node("critic_round_1", critic_round_1)
-    builder.add_node("critic_individual", critic_individual)
+    builder.add_node("critic_respond", critic_respond)
     builder.add_node("dm_respond", dm_respond)
     builder.add_node("score_move", score_move)
 
     # Entry: START → critic opening
-    builder.add_edge(START, "critic_round_1")
+    builder.add_edge(START, "critic_respond")
 
-    # Round 1: critic → DMs respond
-    builder.add_edge("critic_round_1", "dm_respond")
+    # Critic → DM responds
+    builder.add_edge("critic_respond", "dm_respond")
 
-    # After DMs respond: check round count
+    # After DM responds: check round count
     def should_continue(state: SandboxState) -> str:
         if state["current_round"] >= state["max_rounds"]:
             return "score_move"
-        return "critic_individual"
+        return "critic_respond"
 
     builder.add_conditional_edges("dm_respond", should_continue)
-
-    # Rounds 2-10: critic individual → DMs respond → check again
-    builder.add_edge("critic_individual", "dm_respond")
 
     # Score → END
     builder.add_edge("score_move", END)

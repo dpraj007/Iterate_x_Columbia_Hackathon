@@ -1,24 +1,41 @@
 """
-Critic agent logic — round 1 (shared) + rounds 2-10 (individual).
+Critic agent logic — one message per round on the shared conversation.
 
-See: docs/architecture/LLD_sandbox.md § 5.1, § 5.3
+Each round the critic reads the full shared conversation and produces
+a single response.  Round 1 is the opening critique; rounds 2+ respond
+to whichever DM spoke last.
+
+See: docs/architecture/LLD_sandbox.md § 5.1
 """
 
-import asyncio
+import logging
+import time
 from agents.base import call_llm
 from config.personas import CRITIC_PERSONA
 from graph.sandbox.conversation import format_transcript
 from models.state import SandboxState
 
+log = logging.getLogger("sandbox.critic")
 
-async def critic_round_1(state: SandboxState) -> dict:
+
+async def critic_respond(state: SandboxState) -> dict:
     """
-    Round 1: Critic reads the move document and produces ONE set of
-    counterpoints. This response is appended to ALL three conversation logs.
+    Produce ONE critic message for this round.
+
+    Round 1: opening critique of the move document.
+    Round 2+: respond to the latest DM rebuttal in the shared conversation.
     """
     move = state["move_document"]
+    move_id = move.get("move_id", "?")
+    conversation = state["conversation"]
+    round_num = state["current_round"] + 1
 
-    prompt = f"""
+    log.info("[%s] Critic round %d START", move_id, round_num)
+    start = time.time()
+
+    if round_num == 1:
+        # Opening critique — no prior conversation
+        prompt = f"""
 Here is a proposed business move for {state['ticker']}:
 
 {move['content']}
@@ -28,75 +45,42 @@ question the evidence, and identify risks.
 
 Be concise — focus on your top 3 counterpoints in 2-3 paragraphs.
 """
+    else:
+        # Respond to the latest DM rebuttal
+        transcript = format_transcript(conversation)
+        prompt = f"""
+You are in round {round_num} of negotiation about this move for {state['ticker']}:
+
+{move['content']}
+
+The full conversation so far:
+{transcript}
+
+Respond to the latest decision maker's rebuttal. If they made good points,
+acknowledge them. If they dodged your concerns, press harder. Raise new
+counterpoints if you see additional weaknesses.
+
+Be concise — respond in 2-3 focused paragraphs. Do not repeat prior points.
+"""
+
     response = await call_llm(
         system_prompt=CRITIC_PERSONA,
         user_prompt=prompt,
         max_tokens=2048,
     )
 
-    entry = {"role": "critic", "content": response, "round": 1}
+    elapsed = time.time() - start
+    log.info("[%s] Critic round %d DONE (%.1fs, %d chars)",
+             move_id, round_num, elapsed, len(response))
+
+    entry = {"role": "critic", "content": response, "round": round_num}
 
     return {
-        "i1": [entry],
-        "i2": [entry],
-        "i3": [entry],
-        "current_round": 1,
-        "status_updates": [
-            {"event": "sandbox_round", "move": move["move_id"],
-             "round": 1, "status": "critic_responded"}
-        ],
-    }
-
-
-async def critic_individual(state: SandboxState) -> dict:
-    """
-    Rounds 2-10: Critic reads each conversation log SEPARATELY and
-    generates an INDIVIDUAL response for each DM.
-    Three parallel LLM calls.
-    """
-    move = state["move_document"]
-    round_num = state["current_round"] + 1
-
-    async def _critique(conversation_log, log_key, dm_id):
-        transcript = format_transcript(conversation_log)
-        prompt = f"""
-You are in round {round_num} of negotiation about this move for {state['ticker']}:
-
-{move['content']}
-
-Your conversation with {dm_id} so far:
-{transcript}
-
-Respond to {dm_id}'s latest rebuttal. If they made good points, acknowledge
-them. If they dodged your concerns, press harder. Raise new counterpoints
-if you see additional weaknesses.
-
-Be concise — respond in 2-3 focused paragraphs. Do not repeat prior points.
-"""
-        response = await call_llm(
-            system_prompt=CRITIC_PERSONA,
-            user_prompt=prompt,
-            max_tokens=2048,
-        )
-        return log_key, {"role": "critic", "content": response, "round": round_num}
-
-    # 3 parallel critic calls
-    tasks = [
-        _critique(state["i1"], "i1", "D1 (Growth Strategist)"),
-        _critique(state["i2"], "i2", "D2 (Operational Pragmatist)"),
-        _critique(state["i3"], "i3", "D3 (Stakeholder Value Advocate)"),
-    ]
-    results = await asyncio.gather(*tasks)
-
-    update = {
+        "conversation": conversation + [entry],
         "current_round": round_num,
         "status_updates": [
             {"event": "sandbox_round", "move": move["move_id"],
-             "round": round_num, "status": "critic_responded"}
+             "round": round_num, "status": "critic_responded",
+             "messages": [{"role": "critic", "content": response, "round": round_num}]}
         ],
     }
-
-    for log_key, entry in results:
-        update[log_key] = state[log_key] + [entry]
-
-    return update

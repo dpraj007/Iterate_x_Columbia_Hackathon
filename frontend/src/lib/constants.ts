@@ -6,32 +6,32 @@
 
 export const LAYER_CONFIG = [
   {
-    id: "layer_0",
+    id: "layer0",
     name: "Data Gathering",
-    description: "Collecting financial and news data",
-    agentCount: 0,
-    color: "zinc",
+    description: "Synthesizing financial & news data",
+    agentCount: 2,
+    color: "blue",
   },
   {
-    id: "layer_1",
+    id: "layer1",
     name: "Inference",
     description: "Deriving insights from raw data",
     agentCount: 2,
     color: "cyan",
   },
   {
-    id: "layer_2",
+    id: "layer2",
     name: "Analysis",
     description: "Generating strategic moves",
     agentCount: 5,
     color: "cyan",
   },
   {
-    id: "sandbox",
+    id: "layer3",
     name: "Sandbox",
-    description: "Debate & scoring (L3+L4)",
-    agentCount: 4,
-    color: "amber",
+    description: "Negotiation & scoring of strategic moves",
+    agentCount: 3,
+    color: "purple",
   },
 ] as const;
 

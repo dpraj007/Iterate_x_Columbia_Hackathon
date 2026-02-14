@@ -1,159 +1,212 @@
-import { useMemo, useState, useEffect } from "react";
+/**
+ * useLayerStatus — Derives layer states from real SSE events.
+ *
+ * Maps backend events (layer_start, layer_complete, agent_complete)
+ * to UI layer state for the pipeline visualization.
+ *
+ * See: docs/architecture/LLD_frontend.md § 8
+ */
+
+import { useMemo } from "react";
 import { type SSEEvent } from "./useSSE";
 
 export interface AgentState {
-    id: string;
-    name: string;
-    status: "idle" | "running" | "done" | "error";
-    startTime?: number;
-    endTime?: number;
+  id: string;
+  name: string;
+  status: "idle" | "running" | "done" | "error";
 }
 
 export interface ArtifactState {
-    id: string;
-    title: string;
-    type: string;
-    content: string;
-    url?: string;
+  id: string;
+  title: string;
+  type: string;
+  content: string;
 }
 
 export interface LayerState {
-    id: string;
-    name: string;
-    description: string;
-    status: "idle" | "running" | "done" | "error";
-    progress: number;
-    agentCount: number;
-    agents: AgentState[];
-    artifacts: ArtifactState[];
+  id: string;
+  name: string;
+  description: string;
+  status: "idle" | "running" | "done" | "error";
+  progress: number;
+  agentCount: number;
+  agents: AgentState[];
+  artifacts: ArtifactState[];
 }
 
 const INITIAL_LAYERS: LayerState[] = [
-    {
-        id: "layer0",
-        name: "Layer 0: Genesis",
-        description: "Idea Generation & Hypothesis Formation",
-        status: "idle",
-        progress: 0,
-        agentCount: 3,
-        agents: [],
-        artifacts: [],
-    },
-    {
-        id: "layer1",
-        name: "Layer 1: Strategy",
-        description: "Strategic Analysis & Market Fit",
-        status: "idle",
-        progress: 0,
-        agentCount: 5,
-        agents: [],
-        artifacts: [],
-    },
-    {
-        id: "layer2",
-        name: "Layer 2: Operations",
-        description: "Operational Feasibility & resource planning",
-        status: "idle",
-        progress: 0,
-        agentCount: 4,
-        agents: [],
-        artifacts: [],
-    },
-    {
-        id: "sandbox",
-        name: "Layer 4: Sandbox",
-        description: "Simulation & Stress Testing",
-        status: "idle",
-        progress: 0,
-        agentCount: 4,
-        agents: [],
-        artifacts: [],
-    },
+  {
+    id: "layer0",
+    name: "Data Gathering",
+    description: "Synthesizing financial & news data",
+    status: "idle",
+    progress: 0,
+    agentCount: 2,
+    agents: [],
+    artifacts: [],
+  },
+  {
+    id: "layer1",
+    name: "Inference",
+    description: "Deriving insights from raw data",
+    status: "idle",
+    progress: 0,
+    agentCount: 2,
+    agents: [],
+    artifacts: [],
+  },
+  {
+    id: "layer2",
+    name: "Analysis",
+    description: "Generating strategic moves",
+    status: "idle",
+    progress: 0,
+    agentCount: 5,
+    agents: [],
+    artifacts: [],
+  },
+  {
+    id: "layer3",
+    name: "Sandbox",
+    description: "Negotiation & scoring of strategic moves",
+    status: "idle",
+    progress: 0,
+    agentCount: 3,
+    agents: [],
+    artifacts: [],
+  },
 ];
 
-export function useLayerStatus(events: SSEEvent[]) {
-    const [mockEvents, setMockEvents] = useState<SSEEvent[]>([]);
+/**
+ * Maps a backend layer number (0, 1, 2, 3) to the frontend layer id.
+ */
+function layerIdFromNumber(layer: number): string {
+  return `layer${layer}`;
+}
 
-    // Simulation effect for demo purposes
-    useEffect(() => {
-        // Only run simulation if no real events
-        if (events.length > 0) return;
+export function useLayerStatus(events: SSEEvent[]): LayerState[] {
+  return useMemo(() => {
+    // Deep-copy initial state to avoid mutation across renders
+    const layers: LayerState[] = JSON.parse(JSON.stringify(INITIAL_LAYERS));
 
-        let isMounted = true;
-        const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
+    for (const event of events) {
+      const layerId = event.layer !== undefined ? layerIdFromNumber(event.layer) : null;
+      const layer = layerId ? layers.find((l) => l.id === layerId) : null;
 
-        const runSimulation = async () => {
-            await delay(1000);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "layer_start", layerId: "layer0" }]);
+      switch (event.event) {
+        case "layer_start": {
+          if (layer) {
+            layer.status = "running";
+            layer.progress = 0;
+          }
+          break;
+        }
 
-            await delay(1000);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "layer_update", layerId: "layer0", progress: 20, status: "running" }]);
+        case "layer_complete": {
+          if (layer) {
+            layer.status = "done";
+            layer.progress = 100;
+          }
+          break;
+        }
 
-            await delay(800);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "agent_start", layerId: "layer0", agentId: "a1", name: "Market Researcher" }]);
-
-            await delay(1500);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "layer_update", layerId: "layer0", progress: 50, status: "running" }]);
-            setMockEvents(prev => [...prev, { event: "agent_complete", layerId: "layer0", agentId: "a1" }]);
-
-            await delay(1000);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "artifact_created", layerId: "layer0", artifact: { id: "doc1", title: "Initial Findings", type: "report", content: "Based on the ticker analysis..." } }]);
-
-            await delay(1000);
-            if (!isMounted) return;
-            setMockEvents(prev => [...prev, { event: "layer_update", layerId: "layer0", progress: 100, status: "done" }]);
-            setMockEvents(prev => [...prev, { event: "layer_start", layerId: "layer1" }]);
-        };
-
-        runSimulation();
-
-        return () => { isMounted = false; };
-    }, [events]);
-
-    const effectiveEvents = events.length > 0 ? events : mockEvents;
-
-    const layers = useMemo(() => {
-        // Deep copy initial state to avoid mutation issues
-        const currentLayers = JSON.parse(JSON.stringify(INITIAL_LAYERS)) as LayerState[];
-
-        effectiveEvents.forEach(event => {
-            const layer = currentLayers.find(l => l.id === event.layerId);
-            if (!layer) return;
-
-            if (event.event === "layer_start") {
-                layer.status = "running";
+        case "agent_complete": {
+          if (layer) {
+            // Add agent to the completed list (avoid duplicates)
+            const agentId = event.agent_id || "unknown";
+            if (!layer.agents.find((a) => a.id === agentId)) {
+              layer.agents.push({
+                id: agentId,
+                name: event.persona || event.agent_id || "Agent",
+                status: "done",
+              });
             }
-            if (event.event === "layer_update") {
-                if (event.status) layer.status = event.status;
-                if (event.progress) layer.progress = event.progress;
+            // Update progress based on how many agents are done
+            if (layer.agentCount > 0) {
+              layer.progress = Math.min(
+                100,
+                Math.round(
+                  (layer.agents.filter((a) => a.status === "done").length /
+                    layer.agentCount) *
+                    100
+                )
+              );
             }
-            if (event.event === "layer_complete") {
-                layer.status = "done";
-                layer.progress = 100;
-            }
-            if (event.event === "agent_start") {
-                layer.agents.push({
-                    id: event.agentId,
-                    name: event.name || "Agent",
-                    status: "running"
-                });
-            }
-            if (event.event === "agent_complete") {
-                const agent = layer.agents.find(a => a.id === event.agentId);
-                if (agent) agent.status = "done";
-            }
-            if (event.event === "artifact_created") {
-                layer.artifacts.push(event.artifact);
-            }
-        });
+          }
+          break;
+        }
 
-        return currentLayers;
-    }, [effectiveEvents]);
+        case "sandbox_round": {
+          // A negotiation round completed for a move — update layer3 progress
+          const sandboxLayer = layers.find((l) => l.id === "layer3");
+          if (sandboxLayer) {
+            sandboxLayer.status = "running";
+            // Increment progress slightly with each round event
+            sandboxLayer.progress = Math.min(
+              95,
+              sandboxLayer.progress + 2
+            );
+          }
+          break;
+        }
+
+        case "sandbox_scored": {
+          // A move has been fully scored — track it as an agent completion on layer3
+          const scoredLayer = layers.find((l) => l.id === "layer3");
+          if (scoredLayer) {
+            scoredLayer.status = "running";
+            const moveId = event.move || "unknown";
+            if (!scoredLayer.agents.find((a) => a.id === moveId)) {
+              scoredLayer.agents.push({
+                id: moveId,
+                name: `${moveId} (Score: ${event.score ?? "?"}/120)`,
+                status: "done",
+              });
+            }
+          }
+          break;
+        }
+
+        case "sandbox_skipped": {
+          // A move was skipped — track it on layer3
+          const skippedLayer = layers.find((l) => l.id === "layer3");
+          if (skippedLayer) {
+            skippedLayer.status = "running";
+            const moveId = event.move || "unknown";
+            if (!skippedLayer.agents.find((a) => a.id === moveId)) {
+              skippedLayer.agents.push({
+                id: moveId,
+                name: `${moveId} (Skipped)`,
+                status: "done",
+              });
+            }
+          }
+          break;
+        }
+
+        case "pipeline_complete": {
+          // Mark all layers as done (in case any were missed)
+          for (const l of layers) {
+            if (l.status === "running") {
+              l.status = "done";
+              l.progress = 100;
+            }
+          }
+          break;
+        }
+
+        case "pipeline_error": {
+          // Mark current running layer as error
+          for (const l of layers) {
+            if (l.status === "running") {
+              l.status = "error";
+            }
+          }
+          break;
+        }
+      }
+    }
 
     return layers;
+  }, [events]);
 }

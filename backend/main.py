@@ -12,7 +12,11 @@ Starts the FastAPI server that exposes:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from config.settings import settings
+from utils.logger import setup_logging
 from api.routes import router
+
+# Configure logging BEFORE anything else
+setup_logging()
 
 app = FastAPI(
     title="AI Consulting Agency",

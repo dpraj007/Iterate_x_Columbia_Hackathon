@@ -6,23 +6,34 @@ See: docs/architecture/LLD_sandbox.md § 6
 
 import asyncio
 import json
+import logging
 import re
+import time
 from agents.base import call_llm
 from config.personas import DECISION_MAKER_PERSONAS, SCORING_PROMPT, SCORING_METRICS
 from graph.sandbox.conversation import format_transcript
 from models.state import SandboxState
 
+log = logging.getLogger("sandbox.scoring")
+
 
 async def score_move(state: SandboxState) -> dict:
     """
-    After 10 rounds, each DM scores the move on 4 metrics.
-    Three parallel scoring calls — each DM receives the COMPLETE
+    After all rounds, each DM scores the move on 4 metrics.
+    Three parallel scoring calls — all DMs receive the SAME shared
     conversation transcript and the original move content.
     """
     move = state["move_document"]
+    move_id = move.get("move_id", "?")
+    conversation = state["conversation"]
 
-    async def _score(dm_persona, conversation_log):
-        transcript = format_transcript(conversation_log)
+    log.info("[%s] Scoring START (3 DMs scoring in parallel after %d rounds)",
+             move_id, state["current_round"])
+    start = time.time()
+
+    transcript = format_transcript(conversation)
+
+    async def _score(dm_persona):
         prompt = SCORING_PROMPT.format(
             move_content=move["content"],
             transcript=transcript,
@@ -36,9 +47,9 @@ async def score_move(state: SandboxState) -> dict:
         return dm_persona["id"], scores
 
     tasks = [
-        _score(DECISION_MAKER_PERSONAS[0], state["i1"]),
-        _score(DECISION_MAKER_PERSONAS[1], state["i2"]),
-        _score(DECISION_MAKER_PERSONAS[2], state["i3"]),
+        _score(DECISION_MAKER_PERSONAS[0]),
+        _score(DECISION_MAKER_PERSONAS[1]),
+        _score(DECISION_MAKER_PERSONAS[2]),
     ]
     results = await asyncio.gather(*tasks)
 
@@ -46,7 +57,12 @@ async def score_move(state: SandboxState) -> dict:
     total = 0
     for dm_id, score_dict in results:
         scores_by_agent[dm_id] = score_dict
-        total += sum(score_dict.get(m, 0) for m in SCORING_METRICS)
+        agent_total = sum(score_dict.get(m, 0) for m in SCORING_METRICS)
+        log.info("[%s] %s scores: %s (subtotal=%d)", move_id, dm_id, score_dict, agent_total)
+        total += agent_total
+
+    elapsed = time.time() - start
+    log.info("[%s] Scoring DONE: total=%d/120 (%.1fs)", move_id, total, elapsed)
 
     return {
         "scores": scores_by_agent,
@@ -91,8 +107,8 @@ def _parse_scores(response: str, dm_id: str) -> dict:
         pass
 
     # Strategy 3: regex fallback
-    print(f"  [scoring] WARNING: Could not parse JSON from {dm_id}, using regex fallback")
-    print(f"  [scoring] Raw response (first 200 chars): {response[:200]}")
+    log.warning("[%s] Could not parse JSON scores, using regex fallback", dm_id)
+    log.warning("[%s] Raw response (first 300 chars): %s", dm_id, response[:300])
     return _extract_scores_fallback(response)
 
 
