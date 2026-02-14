@@ -16,7 +16,8 @@ from models.state import SandboxState
 async def score_move(state: SandboxState) -> dict:
     """
     After 10 rounds, each DM scores the move on 4 metrics.
-    Three parallel scoring calls.
+    Three parallel scoring calls — each DM receives the COMPLETE
+    conversation transcript and the original move content.
     """
     move = state["move_document"]
 
@@ -30,10 +31,7 @@ async def score_move(state: SandboxState) -> dict:
             system_prompt=dm_persona["system_prompt"],
             user_prompt=prompt,
         )
-        try:
-            scores = json.loads(response)
-        except json.JSONDecodeError:
-            scores = _extract_scores_fallback(response)
+        scores = _parse_scores(response, dm_persona["id"])
         return dm_persona["id"], scores
 
     tasks = [
@@ -59,10 +57,52 @@ async def score_move(state: SandboxState) -> dict:
     }
 
 
+# ── JSON extraction helpers ──────────────────────────────────
+
+def _strip_code_blocks(text: str) -> str:
+    """Remove markdown code fences (```json ... ``` or ``` ... ```)."""
+    # Match ```json\n...\n``` or ```\n...\n```
+    pattern = r"```(?:json)?\s*\n?(.*?)\n?\s*```"
+    match = re.search(pattern, text, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    return text.strip()
+
+
+def _parse_scores(response: str, dm_id: str) -> dict:
+    """
+    Try multiple strategies to extract scores from the LLM response:
+    1. Direct json.loads
+    2. Strip markdown code blocks, then json.loads
+    3. Regex fallback
+    """
+    # Strategy 1: direct parse
+    try:
+        return json.loads(response)
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # Strategy 2: strip code blocks then parse
+    stripped = _strip_code_blocks(response)
+    try:
+        return json.loads(stripped)
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # Strategy 3: regex fallback
+    print(f"  [scoring] WARNING: Could not parse JSON from {dm_id}, using regex fallback")
+    print(f"  [scoring] Raw response (first 200 chars): {response[:200]}")
+    return _extract_scores_fallback(response)
+
+
 def _extract_scores_fallback(response: str) -> dict:
     """Fallback: extract scores via regex if JSON parsing fails."""
     scores = {}
     for metric in SCORING_METRICS:
-        match = re.search(rf'"{metric}":\s*(\d+)', response)
+        # Try quoted key: "impact": 7
+        match = re.search(rf'"{metric}"\s*:\s*(\d+)', response)
+        if not match:
+            # Try unquoted key: impact: 7
+            match = re.search(rf'{metric}\s*:\s*(\d+)', response, re.IGNORECASE)
         scores[metric] = int(match.group(1)) if match else 5  # default neutral
     return scores
