@@ -15,6 +15,9 @@ import { RecommendedMoves } from "@/components/output/RecommendedMoves";
 import { OtherMoves } from "@/components/output/OtherMoves";
 import { ProgressBar } from "@/components/output/ProgressBar";
 import { LLMDashboard } from "@/components/output/LLMDashboard";
+import { LLMStreamBox } from "@/components/output/LLMStreamBox";
+import { SandboxDebateView } from "@/components/output/SandboxDebateView";
+import { PipelineToasts } from "@/components/output/PipelineToasts";
 import { AnalysisInsights } from "@/components/output/AnalysisInsights";
 import type { AnalysisResult } from "@/lib/types";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -81,7 +84,7 @@ export default function AnalysisPage({
   }, [ticker]);
 
   // SSE connection (only when we have an analysis ID)
-  const { events, status: sseStatus, streamingTokens } = useSSE(analysisId || "");
+  const { events, status: sseStatus, streamingTokens, streamLog, streamLogVersion } = useSSE(analysisId || "");
   const layers = useLayerStatus(analysisId ? events : []);
 
   console.log('[AnalysisPage] SSE state', {
@@ -149,6 +152,9 @@ export default function AnalysisPage({
       {/* Gradient overlay */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(6,182,212,0.05)_0%,_transparent_50%)]" />
 
+      {/* Pipeline toast notifications */}
+      <PipelineToasts events={events} />
+
       <div className="relative z-10">
         <AnimatePresence mode="wait">
           {!pipelineComplete ? (
@@ -184,6 +190,30 @@ export default function AnalysisPage({
                 <ProgressBar layers={layers} />
               </div>
 
+              {/* Pipeline visualization — 4 layer cards */}
+              {analysisId && (
+                <div className="mb-8">
+                  <PipelineView analysisId={analysisId} ticker={ticker} />
+                </div>
+              )}
+
+              {/* LLM Stream Terminal */}
+              <div className="mb-8">
+                <LLMStreamBox
+                  streamLog={streamLog}
+                  version={streamLogVersion}
+                  status={sseStatus}
+                />
+              </div>
+
+              {/* Sandbox Debate — live conversation */}
+              <div className="mb-8">
+                <SandboxDebateView
+                  events={events}
+                  streamingTokens={streamingTokens}
+                />
+              </div>
+
               {/* LLM Output Dashboard */}
               <LLMDashboard
                 events={events}
@@ -191,12 +221,6 @@ export default function AnalysisPage({
                 layers={layers}
               />
 
-              {/* Pipeline visualization (kept below) */}
-              {analysisId && (
-                <div className="mt-8">
-                  <PipelineView analysisId={analysisId} ticker={ticker} />
-                </div>
-              )}
             </motion.div>
           ) : (
             /* Pipeline complete — show results */

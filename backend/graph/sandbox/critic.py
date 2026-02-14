@@ -25,10 +25,15 @@ Here is a proposed business move for {state['ticker']}:
 
 Provide your initial counterpoints to this move. Challenge the reasoning,
 question the evidence, and identify risks.
+
+Be concise: respond in 2-3 focused paragraphs. Do not repeat points already made.
 """
     response = await call_llm(
         system_prompt=CRITIC_PERSONA,
         user_prompt=prompt,
+        agent_id="critic",
+        layer="sandbox",
+        max_tokens=768,
     )
 
     entry = {"role": "critic", "content": response, "round": 1}
@@ -40,7 +45,10 @@ question the evidence, and identify risks.
         "current_round": 1,
         "status_updates": [
             {"event": "sandbox_round", "move": move["move_id"],
-             "round": 1, "status": "critic_responded"}
+             "round": 1, "status": "critic_responded"},
+            {"event": "sandbox_message", "move": move["move_id"],
+             "round": 1, "role": "critic", "channel": "all",
+             "content": response},
         ],
     }
 
@@ -67,10 +75,15 @@ Your conversation with {dm_id} so far:
 Respond to {dm_id}'s latest rebuttal. If they made good points, acknowledge
 them. If they dodged your concerns, press harder. Raise new counterpoints
 if you see additional weaknesses.
+
+Be concise: respond in 2-3 focused paragraphs. Do not repeat points already made.
 """
         response = await call_llm(
             system_prompt=CRITIC_PERSONA,
             user_prompt=prompt,
+            agent_id=f"critic_{log_key}",
+            layer="sandbox",
+            max_tokens=768,
         )
         return log_key, {"role": "critic", "content": response, "round": round_num}
 
@@ -82,15 +95,22 @@ if you see additional weaknesses.
     ]
     results = await asyncio.gather(*tasks)
 
+    status_updates = [
+        {"event": "sandbox_round", "move": move["move_id"],
+         "round": round_num, "status": "critic_responded"},
+    ]
+
     update = {
         "current_round": round_num,
-        "status_updates": [
-            {"event": "sandbox_round", "move": move["move_id"],
-             "round": round_num, "status": "critic_responded"}
-        ],
     }
 
     for log_key, entry in results:
         update[log_key] = state[log_key] + [entry]
+        status_updates.append({
+            "event": "sandbox_message", "move": move["move_id"],
+            "round": round_num, "role": "critic",
+            "channel": log_key, "content": entry["content"],
+        })
 
+    update["status_updates"] = status_updates
     return update

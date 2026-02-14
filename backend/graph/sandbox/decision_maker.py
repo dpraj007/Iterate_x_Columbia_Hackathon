@@ -31,10 +31,15 @@ Here is the negotiation transcript so far:
 
 Respond to the critic's latest points. Defend the move where you believe
 it has merit, and concede where the critic makes valid points.
+
+Be concise: respond in 2-3 focused paragraphs. Do not repeat points already made.
 """
         response = await call_llm(
             system_prompt=dm_persona["system_prompt"],
             user_prompt=prompt,
+            agent_id=dm_persona["id"],
+            layer="sandbox",
+            max_tokens=768,
         )
         return log_key, {"role": dm_persona["id"], "content": response, "round": round_num}
 
@@ -46,14 +51,19 @@ it has merit, and concede where the critic makes valid points.
     ]
     results = await asyncio.gather(*tasks)
 
-    update = {
-        "status_updates": [
-            {"event": "sandbox_round", "move": move["move_id"],
-             "round": round_num, "status": "dm_responded"}
-        ],
-    }
+    status_updates = [
+        {"event": "sandbox_round", "move": move["move_id"],
+         "round": round_num, "status": "dm_responded"},
+    ]
 
+    update = {}
     for log_key, entry in results:
         update[log_key] = state[log_key] + [entry]
+        status_updates.append({
+            "event": "sandbox_message", "move": move["move_id"],
+            "round": round_num, "role": entry["role"],
+            "channel": log_key, "content": entry["content"],
+        })
 
+    update["status_updates"] = status_updates
     return update

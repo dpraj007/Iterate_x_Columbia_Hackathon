@@ -4,10 +4,17 @@ Sandbox orchestrator — iterates over 15 moves, invokes subgraph per move.
 See: docs/architecture/LLD_sandbox.md § 8
 """
 
+from agents.base import _sse_publish
 from models.state import PipelineState, SandboxState
 from graph.sandbox.subgraph import sandbox_subgraph
 from sandbox.blaxel_manager import create_negotiation_sandbox, cleanup_sandbox
 from config.settings import settings
+
+
+async def _publish_now(event: dict):
+    publish = _sse_publish.get(None)
+    if publish:
+        await publish(event)
 
 
 async def sandbox_orchestrator(state: PipelineState) -> dict:
@@ -19,7 +26,10 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
     moves = state["move_suggestions"]
     all_scores = []
     all_logs = []
-    status_updates = [{"event": "layer_start", "layer": "sandbox"}]
+    status_updates = []
+
+    # Publish sandbox start immediately
+    await _publish_now({"event": "layer_start", "layer": "sandbox"})
 
     for move in moves:
         # Create Blaxel sandbox for this negotiation

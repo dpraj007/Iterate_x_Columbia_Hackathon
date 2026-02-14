@@ -29,6 +29,7 @@ async def call_llm(
     retries: int = None,
     agent_id: str = None,
     layer: int | str = None,
+    max_tokens: int = None,
 ) -> str:
     """
     Makes a single LLM call with system + user prompt.
@@ -38,6 +39,10 @@ async def call_llm(
     """
     retries = retries or settings.llm_max_retries
     client = await get_llm_client()
+
+    # Override max_tokens per-call if specified
+    if max_tokens is not None:
+        client = client.bind(max_tokens=max_tokens)
 
     messages = [
         SystemMessage(content=system_prompt),

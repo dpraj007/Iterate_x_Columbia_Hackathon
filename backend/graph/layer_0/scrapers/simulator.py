@@ -78,6 +78,8 @@ async def simulate_financial_data(ticker: str) -> str:
     raw = await call_llm(
         system_prompt=FINANCIAL_SYSTEM_PROMPT,
         user_prompt=f"Generate financial data for ticker: {ticker}",
+        agent_id="financial_scraper",
+        layer=0,
     )
     # Strip markdown fences if the LLM wraps output
     raw = raw.strip()
@@ -98,6 +100,8 @@ async def simulate_news_data(ticker: str) -> str:
     raw = await call_llm(
         system_prompt=NEWS_SYSTEM_PROMPT,
         user_prompt=f"Generate news and sentiment data for ticker: {ticker}",
+        agent_id="news_scraper",
+        layer=0,
     )
     raw = raw.strip()
     if raw.startswith("```"):

@@ -41,9 +41,9 @@ export function PipelineView({ analysisId, ticker }: PipelineViewProps) {
 
   return (
     <LayoutGroup>
-      <div className="relative w-full h-screen flex items-center justify-center">
+      <div className="relative w-full flex flex-col items-center py-6">
         {/* Pipeline header */}
-        <div className="absolute top-8 left-8">
+        <div className="mb-4 text-center">
           <h2 className="text-sm font-medium text-zinc-400">
             Analyzing{" "}
             <span className="text-cyan-400 font-semibold">

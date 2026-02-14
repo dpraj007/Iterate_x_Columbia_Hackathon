@@ -13,7 +13,7 @@ export function ConnectionLine({ active = false }: { active?: boolean }) {
   console.log('[ConnectionLine] Render', { active });
 
   return (
-    <div className="relative flex items-center w-16 h-8 mx-1">
+    <div className="relative flex items-center w-10 h-6 mx-0.5">
       {/* Base line */}
       <div
         className={`w-full h-[2px] rounded-full transition-colors duration-500 ${active ? "bg-cyan-500/60" : "bg-zinc-700/50"
@@ -33,7 +33,7 @@ export function ConnectionLine({ active = false }: { active?: boolean }) {
         <motion.div
           className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.6)]"
           animate={{
-            x: [0, 56],
+            x: [0, 32],
             opacity: [0, 1, 1, 0],
           }}
           transition={{
