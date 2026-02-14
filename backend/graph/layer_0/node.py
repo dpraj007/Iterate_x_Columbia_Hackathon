@@ -4,6 +4,7 @@ Layer 0 node — gathers raw financial and news data for the target company.
 See: docs/architecture/LLD_layer_0.md § 4
 """
 
+import asyncio
 import logging
 from agents.base import _sse_publish
 from config.settings import settings
@@ -25,43 +26,45 @@ async def _publish_now(event: dict):
 async def layer_0_gather(state: PipelineState) -> dict:
     """
     Layer 0 node: fetches raw data from external APIs or LLM simulators.
-    Publishes progress events in real-time so the frontend updates instantly.
+    Financial and news data are fetched in parallel.
     """
     ticker = state["company_ticker"]
 
-    # Notify: layer starting
     await _publish_now({"event": "layer_start", "layer": 0})
 
-    # --- Financial data ---
-    await _publish_now({"event": "agent_start", "layer": 0, "agent_id": "financial_scraper"})
+    # Start both agents simultaneously
+    await asyncio.gather(
+        _publish_now({"event": "agent_start", "layer": 0, "agent_id": "financial_scraper"}),
+        _publish_now({"event": "agent_start", "layer": 0, "agent_id": "news_scraper"}),
+    )
 
+    # Fetch financial + news data in parallel
     if settings.use_simulated_data:
         logger.info(f"Using simulated data for {ticker}")
-        financial_raw = await simulate_financial_data(ticker)
+        financial_raw, news_raw = await asyncio.gather(
+            simulate_financial_data(ticker),
+            simulate_news_data(ticker),
+        )
     else:
-        financial_raw = await fetch_financial_data(ticker)
+        financial_raw, news_raw = await asyncio.gather(
+            fetch_financial_data(ticker),
+            fetch_news_data(ticker),
+        )
 
-    await _publish_now({
-        "event": "agent_complete", "layer": 0,
-        "agent_id": "financial_scraper",
-        "output": "Financial data collected",
-    })
+    # Notify both complete
+    await asyncio.gather(
+        _publish_now({
+            "event": "agent_complete", "layer": 0,
+            "agent_id": "financial_scraper",
+            "output": "Financial data collected",
+        }),
+        _publish_now({
+            "event": "agent_complete", "layer": 0,
+            "agent_id": "news_scraper",
+            "output": "News & sentiment data collected",
+        }),
+    )
 
-    # --- News data ---
-    await _publish_now({"event": "agent_start", "layer": 0, "agent_id": "news_scraper"})
-
-    if settings.use_simulated_data:
-        news_raw = await simulate_news_data(ticker)
-    else:
-        news_raw = await fetch_news_data(ticker)
-
-    await _publish_now({
-        "event": "agent_complete", "layer": 0,
-        "agent_id": "news_scraper",
-        "output": "News & sentiment data collected",
-    })
-
-    # Notify: layer complete
     await _publish_now({
         "event": "layer_complete", "layer": 0, "status": "done",
         "artifacts": [
@@ -75,8 +78,5 @@ async def layer_0_gather(state: PipelineState) -> dict:
     return {
         "financial_data_raw": financial_raw,
         "news_data_raw": news_raw,
-        # Events already published in real-time, but keep in status_updates
-        # so the astream consumer doesn't re-publish duplicates.
-        # We clear status_updates to avoid double-publishing.
         "status_updates": [],
     }

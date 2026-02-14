@@ -29,6 +29,7 @@ async def score_move(state: SandboxState) -> dict:
         response = await call_llm(
             system_prompt=dm_persona["system_prompt"],
             user_prompt=prompt,
+            max_tokens=256,
         )
         try:
             scores = json.loads(response)
