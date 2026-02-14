@@ -4,20 +4,36 @@ Blaxel SDK wrapper — create, get, delete sandboxes.
 All Blaxel interactions go through this file.
 If you swap sandboxing providers, you change ONLY this file.
 
+The blaxel import is LAZY — it only happens when functions are called,
+not at module import time. This prevents ImportError when blaxel isn't
+installed (e.g., local development with use_blaxel=False).
+
 See: docs/architecture/LLD_sandbox.md § 9
 """
 
 import logging
-from blaxel.core import SandboxInstance
 from config.settings import settings
 
 logger = logging.getLogger(__name__)
 
 
-async def create_negotiation_sandbox(ticker: str, move_id: str) -> SandboxInstance:
+def _get_sandbox_class():
+    """Lazy import of blaxel.core.SandboxInstance."""
+    try:
+        from blaxel.core import SandboxInstance
+        return SandboxInstance
+    except ImportError:
+        raise ImportError(
+            "blaxel is not installed. Install it with `pip install blaxel` "
+            "or set USE_BLAXEL=false in your .env to bypass."
+        )
+
+
+async def create_negotiation_sandbox(ticker: str, move_id: str):
     """
     Creates (or reuses) a Blaxel sandbox for a single policy negotiation.
     """
+    SandboxInstance = _get_sandbox_class()
     sandbox_name = f"negotiate-{ticker.lower()}-{move_id}"
 
     sandbox = await SandboxInstance.create_if_not_exists({
@@ -37,7 +53,7 @@ async def create_negotiation_sandbox(ticker: str, move_id: str) -> SandboxInstan
     return sandbox
 
 
-async def cleanup_sandbox(sandbox: SandboxInstance):
+async def cleanup_sandbox(sandbox):
     """
     Cleans up a Blaxel sandbox after negotiation completes.
     """
@@ -48,7 +64,7 @@ async def cleanup_sandbox(sandbox: SandboxInstance):
 
 
 async def save_conversation_to_sandbox(
-    sandbox: SandboxInstance,
+    sandbox,
     log_name: str,
     conversation: list[dict],
 ):
@@ -59,7 +75,7 @@ async def save_conversation_to_sandbox(
 
 
 async def read_conversation_from_sandbox(
-    sandbox: SandboxInstance,
+    sandbox,
     log_name: str,
 ) -> list[dict]:
     """Reads a conversation log from the Blaxel sandbox filesystem."""

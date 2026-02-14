@@ -27,7 +27,7 @@ from graph.sandbox.conversation import format_transcript
 
 # Stubs have ~9 lines (header only). Real moves have 30+.
 # Matches MIN_MOVE_CONTENT_LINES in orchestrator.py.
-MIN_CONTENT_LINES = 10
+MIN_CONTENT_LINES = 30
 
 
 def _list_move_files(moves_dir: str) -> list[str]:

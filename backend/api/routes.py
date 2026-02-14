@@ -80,17 +80,43 @@ async def get_results(analysis_id: str):
 
 
 async def _run_pipeline(analysis_id: str, ticker: str):
-    """Runs the LangGraph pipeline and streams status updates via SSE."""
+    """
+    Runs the LangGraph pipeline via astream and publishes status_updates
+    to SSE subscribers in real time. Accumulates the final state from
+    the stream — no double invocation.
+    """
     try:
-        result = await pipeline.ainvoke({"company_ticker": ticker})
+        final_state: dict = {"company_ticker": ticker}
+
+        async for event in pipeline.astream(
+            {"company_ticker": ticker},
+            stream_mode="updates",
+        ):
+            for node_name, node_output in event.items():
+                # Merge node output into final_state
+                for key, value in node_output.items():
+                    if key == "status_updates":
+                        final_state.setdefault("status_updates", [])
+                        final_state["status_updates"].extend(value)
+                    elif isinstance(value, list) and isinstance(
+                        final_state.get(key), list
+                    ):
+                        # For Annotated[list, add] fields — extend
+                        final_state[key].extend(value)
+                    else:
+                        final_state[key] = value
+
+                # Publish status_updates to SSE
+                for update in node_output.get("status_updates", []):
+                    await sse_manager.publish(analysis_id, update)
 
         active_analyses[analysis_id]["status"] = "complete"
         active_analyses[analysis_id]["result"] = {
-            "recommended_moves": result["recommended_moves"],
-            "other_moves": result["other_moves"],
-            "f1": result["f1_financial_inference"],
-            "f2": result["f2_trend_inference"],
-            "conversation_logs": result["conversation_logs"],
+            "recommended_moves": final_state.get("recommended_moves", []),
+            "other_moves": final_state.get("other_moves", []),
+            "f1": final_state.get("f1_financial_inference", ""),
+            "f2": final_state.get("f2_trend_inference", ""),
+            "conversation_logs": final_state.get("conversation_logs", []),
         }
 
         await sse_manager.publish(analysis_id, {

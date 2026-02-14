@@ -1,17 +1,21 @@
 """
-Sandbox orchestrator — iterates over 15 moves, invokes subgraph per move.
+Sandbox orchestrator — iterates over moves, invokes subgraph per move.
+
+When use_blaxel=True, each negotiation runs inside an isolated Blaxel
+sandbox.  When use_blaxel=False (default / local dev), the subgraph
+runs directly in-process — no Blaxel dependency required.
 
 See: docs/architecture/LLD_sandbox.md § 8
 """
 
+import time
 from models.state import PipelineState, SandboxState
 from graph.sandbox.subgraph import sandbox_subgraph
-from sandbox.blaxel_manager import create_negotiation_sandbox, cleanup_sandbox
 from config.settings import settings
 
 # Moves with fewer than this many lines of content are blank stubs
 # and get auto-skipped to avoid wasting LLM calls.
-MIN_MOVE_CONTENT_LINES = 10
+MIN_MOVE_CONTENT_LINES = 30
 
 
 def _is_move_substantive(move: dict) -> bool:
@@ -20,25 +24,48 @@ def _is_move_substantive(move: dict) -> bool:
     return len(content.strip().split("\n")) >= MIN_MOVE_CONTENT_LINES
 
 
+def _deduplicate_moves(moves: list[dict]) -> list[dict]:
+    """Remove duplicate move_ids, keeping the first occurrence."""
+    seen = set()
+    unique = []
+    for move in moves:
+        mid = move.get("move_id")
+        if mid not in seen:
+            seen.add(mid)
+            unique.append(move)
+    return unique
+
+
 async def sandbox_orchestrator(state: PipelineState) -> dict:
     """
     Iterates over all move suggestions sequentially.
     For each move, invokes the sandbox subgraph for a full negotiation cycle.
     Collects scores and conversation logs.
 
-    Moves with insufficient content (< 30 lines) are auto-skipped
-    with a score of 0 and a reason — no LLM calls wasted.
+    Moves with insufficient content are auto-skipped with score 0.
+    Blaxel is used only when settings.use_blaxel is True.
     """
-    moves = state["move_suggestions"]
+    raw_moves = state["move_suggestions"]
+
+    # Deduplicate (the add reducer can cause duplicates during fan-out)
+    moves = _deduplicate_moves(raw_moves)
+    total_moves = len(moves)
+
+    print(f"\n  [Sandbox Orchestrator] Starting: {total_moves} unique moves "
+          f"(from {len(raw_moves)} raw, {len(raw_moves) - total_moves} duplicates removed)")
+    print(f"  [Sandbox Orchestrator] Rounds per move: {settings.num_negotiation_rounds}")
+
     all_scores = []
     all_logs = []
     status_updates = []
+    orchestrator_start = time.time()
 
-    for move in moves:
+    for idx, move in enumerate(moves, 1):
         move_id = move["move_id"]
 
         # ── Content validation: skip blank stubs ─────────────
         if not _is_move_substantive(move):
+            print(f"  [Sandbox] ({idx}/{total_moves}) {move_id}: SKIP (blank stub)")
             all_scores.append({
                 "move_id": move_id,
                 "total_score": 0,
@@ -53,14 +80,24 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
             })
             continue
 
-        # ── Run negotiation ──────────────────────────────────
-        # Create Blaxel sandbox for this negotiation
-        sandbox = await create_negotiation_sandbox(
-            ticker=state["company_ticker"],
-            move_id=move_id,
-        )
+        # ── Log start ─────────────────────────────────────────
+        title = move.get("title", "Untitled")[:50]
+        print(f"  [Sandbox] ({idx}/{total_moves}) {move_id}: Negotiating — {title}")
+        move_start = time.time()
 
-        # Prepare subgraph input — fresh conversation logs for each move
+        # ── Optional Blaxel sandbox creation ─────────────────
+        sandbox = None
+        if settings.use_blaxel:
+            from sandbox.blaxel_manager import (
+                create_negotiation_sandbox,
+                cleanup_sandbox,
+            )
+            sandbox = await create_negotiation_sandbox(
+                ticker=state["company_ticker"],
+                move_id=move_id,
+            )
+
+        # ── Prepare subgraph input (fresh state per move) ────
         subgraph_input: SandboxState = {
             "move_document": move,
             "ticker": state["company_ticker"],
@@ -74,10 +111,15 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
             "status_updates": [],
         }
 
-        # Invoke sandbox subgraph
+        # ── Invoke sandbox subgraph ──────────────────────────
         result = await sandbox_subgraph.ainvoke(subgraph_input)
 
-        # Collect results
+        # ── Log result ────────────────────────────────────────
+        score = result.get("total_score", 0)
+        elapsed = time.time() - move_start
+        print(f"  [Sandbox] ({idx}/{total_moves}) {move_id}: SCORED {score}/120 ({elapsed:.1f}s)")
+
+        # ── Collect results ──────────────────────────────────
         all_scores.append({
             "move_id": move_id,
             "total_score": result["total_score"],
@@ -93,8 +135,15 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
 
         status_updates.extend(result.get("status_updates", []))
 
-        # Cleanup Blaxel sandbox
-        await cleanup_sandbox(sandbox)
+        # ── Optional Blaxel cleanup ──────────────────────────
+        if sandbox is not None:
+            from sandbox.blaxel_manager import cleanup_sandbox
+            await cleanup_sandbox(sandbox)
+
+    total_elapsed = time.time() - orchestrator_start
+    scored_count = sum(1 for s in all_scores if not s.get("skipped"))
+    print(f"\n  [Sandbox Orchestrator] Done: {scored_count} scored, "
+          f"{total_moves - scored_count} skipped, {total_elapsed:.1f}s total")
 
     return {
         "policy_scores": all_scores,

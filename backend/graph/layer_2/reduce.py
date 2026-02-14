@@ -7,16 +7,21 @@ See: docs/architecture/LLD_layer_2.md § 4.3
 
 def layer_2_reduce(state: dict) -> dict:
     """
-    After all 5 analyst agents complete, sort moves by move_id.
+    After all 5 analyst agents complete, emit layer_complete status.
+
+    NOTE: Do NOT return move_suggestions here. PipelineState uses
+    Annotated[list[dict], add] for move_suggestions, so returning
+    the full list again would DOUBLE the entries. The moves are
+    already correctly accumulated by the add reducer as each
+    analyst_agent returns its 3 moves. Sorting happens downstream
+    in rank_and_output.
     """
     moves = state.get("move_suggestions", [])
-    moves_sorted = sorted(moves, key=lambda m: int(m["move_id"][1:]))
 
     return {
-        "move_suggestions": moves_sorted,
         "status_updates": [
             {"event": "layer_complete", "layer": 2, "status": "done",
-             "artifacts": [m["move_id"] for m in moves_sorted],
-             "total_moves": len(moves_sorted)}
+             "artifacts": [m["move_id"] for m in moves],
+             "total_moves": len(moves)}
         ],
     }

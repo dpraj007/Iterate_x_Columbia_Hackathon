@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     llm_max_retries: int = 3
 
     # --- Blaxel ---
+    use_blaxel: bool = False             # set True when Blaxel is configured
     blaxel_workspace: str = ""
     blaxel_api_key: str = ""
     blaxel_region: str = "us-pdx-1"
@@ -32,6 +33,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"
 
 
 settings = Settings()

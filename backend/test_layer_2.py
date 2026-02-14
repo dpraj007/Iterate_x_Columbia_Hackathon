@@ -15,7 +15,8 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from config.personas import ANALYST_PERSONAS, MOVE_GENERATION_PROMPT
+from config.personas import ANALYST_PERSONAS
+from config.settings import settings
 from graph.layer_2.analyst_agent import analyst_agent
 
 
@@ -41,10 +42,11 @@ async def main():
     print(f"Running Layer 2 for {ticker}...")
     print(f"  F1: {len(f1.splitlines())} lines")
     print(f"  F2: {len(f2.splitlines())} lines")
-    print(f"  Analysts: {len(ANALYST_PERSONAS)}")
+    active_personas = ANALYST_PERSONAS[:settings.num_analyst_agents]
+    print(f"  Analysts: {len(active_personas)} (of {len(ANALYST_PERSONAS)} available)")
     print()
 
-    # Run all 5 analyst agents in parallel (same as LangGraph Send would do)
+    # Run N analyst agents in parallel (controlled by NUM_ANALYST_AGENTS in .env)
     tasks = [
         analyst_agent({
             "ticker": ticker,
@@ -52,7 +54,7 @@ async def main():
             "f2": f2,
             "persona": persona,
         })
-        for persona in ANALYST_PERSONAS
+        for persona in active_personas
     ]
 
     results = await asyncio.gather(*tasks)

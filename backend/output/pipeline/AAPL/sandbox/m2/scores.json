@@ -1,0 +1,27 @@
+{
+  "move_id": "m2",
+  "total_score": 64,
+  "scores_by_agent": {
+    "D1": {
+      "impact": 5,
+      "feasibility": 6,
+      "risk_adjusted_return": 5,
+      "strategic_alignment": 6,
+      "reasoning": "The initiative delivers ~$780M incremental margin annually (1.2% of operating income)\u2014material but not transformative. Execution is realistic with proper gates, but multiple failure modes exist (DMA intervention, competitive response, cannibalization >32%), and the root cause of Services growth deceleration remains undiagnosed, creating uncertainty about whether tiering addresses the real bottleneck."
+    },
+    "D2": {
+      "impact": 6,
+      "feasibility": 7,
+      "risk_adjusted_return": 6,
+      "strategic_alignment": 5,
+      "reasoning": "The move delivers meaningful but not transformational margin expansion ($400-800M expected value on a $67.4B Services base = 0.6-1.2% uplift), is operationally executable with disciplined phasing, but faces material regulatory headwinds in the EU that could eliminate 30-50% of upside, and addresses symptom (Services monetization) rather than core problem (iPhone growth deceleration). The tightened execution plan significantly de-risks execution, but the strategic fit is modest\u2014this optimizes a declining-growth segment rather than reigniting total company growth."
+    },
+    "D3": {
+      "impact": 4,
+      "feasibility": 6,
+      "risk_adjusted_return": 3,
+      "strategic_alignment": 5,
+      "reasoning": "The initiative targets only 3-4% ARPU expansion on a mature segment, generating $1.5-2.5B incremental revenue\u2014material but not transformational for a $400B company. While operationally feasible with existing infrastructure, the 45-50% probability of material DMA remediation and unvalidated cannibalization assumptions (which could turn the initiative value-destructive at 20%+ downgrade rates) make the risk-adjusted return genuinely negative under realistic scenarios. The move is strategically sensible as a margin-optimization play in a hardware-stalled business, but only if Phase 1 research validates the fundamental assumptions\u2014which currently it has not."
+    }
+  }
+}
