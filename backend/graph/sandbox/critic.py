@@ -25,10 +25,13 @@ Here is a proposed business move for {state['ticker']}:
 
 Provide your initial counterpoints to this move. Challenge the reasoning,
 question the evidence, and identify risks.
+
+Be concise — focus on your top 3 counterpoints in 2-3 paragraphs.
 """
     response = await call_llm(
         system_prompt=CRITIC_PERSONA,
         user_prompt=prompt,
+        max_tokens=2048,
     )
 
     entry = {"role": "critic", "content": response, "round": 1}
@@ -67,10 +70,13 @@ Your conversation with {dm_id} so far:
 Respond to {dm_id}'s latest rebuttal. If they made good points, acknowledge
 them. If they dodged your concerns, press harder. Raise new counterpoints
 if you see additional weaknesses.
+
+Be concise — respond in 2-3 focused paragraphs. Do not repeat prior points.
 """
         response = await call_llm(
             system_prompt=CRITIC_PERSONA,
             user_prompt=prompt,
+            max_tokens=2048,
         )
         return log_key, {"role": "critic", "content": response, "round": round_num}
 

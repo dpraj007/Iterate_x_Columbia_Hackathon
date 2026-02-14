@@ -6,81 +6,86 @@
 
 ## Recent News Coverage
 
-### 1. Apple Reports Q1 FY2026 Results: iPhone Sales Decline, Services Growth Accelerates
-**Source:** CNBC | **Date:** Jan 29, 2026 | **Sentiment:** Mixed
+### 1. Apple Q1 FY2026 Revenue Misses Expectations; iPhone Sales Decline 8% YoY
+**Source:** CNBC | **Date:** Jan 29, 2026 | **Sentiment:** Negative
 
-Apple reported Q1 revenue of $119.6B, beating consensus by $2.1B, but iPhone revenue fell 8% YoY to $52.3B due to extended upgrade cycles. Services segment surged 16% to $24.1B, now representing 20% of total revenue. Wearables declined 3%, marking the first negative quarter in two years. Management guided Q2 revenue at $121-125B, slightly below analyst expectations.
+Apple reported Q1 revenue of $89.5B, falling short of consensus estimates of $92.1B. iPhone revenue declined 8% year-over-year to $38.2B, marking the third consecutive quarter of iPhone sales contraction. Wearables and Services segments showed modest growth of 4% and 6% respectively. Management attributed weakness to "prolonged consumer spending caution in developed markets."
 
-### 2. Apple Intelligence Adoption Slower Than Expected, UBS Survey Indicates
-**Source:** Reuters | **Date:** Jan 24, 2026 | **Sentiment:** Negative
-
-A UBS survey of 1,000 U.S. consumers found only 18% of iPhone 16 owners have activated Apple Intelligence features, well below the 35% adoption rate Apple had internally projected. Concerns about privacy implications and limited feature set in initial rollout cited as primary reasons. "The AI hype cycle may be creating unrealistic expectations," wrote UBS analyst David Vogt.
-
-### 3. Samsung Galaxy S25 Ultra Gains Market Share in Premium Segment, IDC Reports
+### 2. Samsung Gains Market Share in Premium Smartphone Segment with Galaxy AI Features
 **Source:** Bloomberg | **Date:** Jan 18, 2026 | **Sentiment:** Negative for AAPL
 
-IDC's latest smartphone market data shows Samsung captured 31% of the premium segment in Q4 2025, up from 24% a year prior, while Apple's share declined to 42% from 48%. The Galaxy S25's advanced on-device AI capabilities and competitive pricing are cited as key drivers. Global smartphone shipments grew only 2% YoY, signaling market maturation.
+Samsung's latest Galaxy S26 lineup, featuring advanced on-device AI capabilities, has captured 18% of the premium smartphone market in Q4 2025, up from 14% a year ago. Analysts note that Samsung's AI integration is perceived as "more practical and less proprietary" than Apple's offering. Market research firm IDC estimates Samsung could reach 22% premium share by end of 2026.
 
-### 4. Apple Announces $110B Share Buyback Program, Signals Confidence in Long-Term Growth
-**Source:** Wall Street Journal | **Date:** Jan 27, 2026 | **Sentiment:** Positive
+### 3. Apple Intelligence Adoption Slower Than Expected; Only 12% of iOS Users Activated
+**Source:** Wall Street Journal | **Date:** Jan 22, 2026 | **Sentiment:** Negative
 
-Apple authorized a new $110B share repurchase program, its largest ever, signaling management confidence despite near-term headwinds. The company currently trades at 28x forward P/E, near historical highs. CEO Tim Cook stated the company is "well-positioned for the next decade of computing innovation."
+Third-party analytics suggest that Apple Intelligence, the company's flagship AI feature launched in iOS 18.1, has been activated by only 12% of eligible users three months after launch. This trails comparable adoption rates for competing AI features from Samsung (24%) and Google (19%). Analysts cite "limited perceived utility" and privacy concerns as barriers to adoption.
 
-### 5. Vision Pro Sales Miss Targets; Apple Cuts Production by 40%
-**Source:** The Information | **Date:** Jan 15, 2026 | **Sentiment:** Negative
+### 4. Apple Services Faces Regulatory Headwinds in EU; App Store Changes Required
+**Source:** Financial Times | **Date:** Jan 15, 2026 | **Sentiment:** Negative
 
-Apple has reduced Vision Pro production targets by 40% after cumulative sales fell short of internal forecasts. Only 850K units sold globally since launch in February 2025, versus internal projections of 2M+. The $3,499 price point and limited app ecosystem remain barriers to mainstream adoption. Analysts now expect spatial computing to contribute less than 1% of revenue through 2027.
+The European Commission has mandated additional changes to Apple's App Store policies, requiring the company to allow third-party payment processors and reduce commission rates on in-app purchases from 30% to 18% for qualifying developers. Services revenue, which grew 9% YoY in Q1, could face margin compression of 200-300 basis points by 2027.
 
-### 6. Apple Explores Partnerships with Automotive OEMs for CarPlay Integration
-**Source:** Financial Times | **Date:** Jan 12, 2026 | **Sentiment:** Positive
+### 5. Berkshire Hathaway Reduces Apple Stake by 13% in Q4 2025; Buffett Signals Caution
+**Source:** Reuters | **Date:** Jan 14, 2026 | **Sentiment:** Negative
 
-Apple is in advanced talks with multiple automotive manufacturers (including BMW, Mercedes-Benz, and Hyundai) to expand CarPlay integration into core vehicle systems. Successfully monetizing automotive could unlock a $50B+ TAM by 2030. Industry observers see this as a hedge against iPhone saturation.
+Warren Buffett's Berkshire Hathaway sold approximately 116M Apple shares in Q4 2025, reducing its stake from 5.3% to 4.6%. The move signals investor caution on the company's growth trajectory. In a recent interview, Buffett noted that "Apple faces structural headwinds in smartphone innovation that may take time to overcome."
+
+### 6. Apple's Vision Pro Struggles; Delays Second-Generation Launch to Late 2026
+**Source:** The Information | **Date:** Jan 8, 2026 | **Sentiment:** Negative
+
+Apple has postponed the launch of Vision Pro 2 to Q4 2026, citing "higher-than-expected development complexity." Industry sources indicate the first-generation device has sold only 180K units since launch, well below internal projections of 500K. The spatial computing market remains nascent, with enterprise adoption lagging consumer expectations.
+
+### 7. China iPhone Sales Collapse 22% as Huawei Gains Traction
+**Source:** Reuters | **Date:** Jan 25, 2026 | **Sentiment:** Negative for AAPL
+
+iPhone sales in China fell 22% in Q4 2025 compared to the prior year, as Huawei's latest flagship models gain momentum. Huawei's market share in China has increased to 19% from 12% a year ago, directly displacing Apple's premium positioning. Analysts warn that China represents 18% of Apple's total revenue and is increasingly at risk.
 
 ---
 
 ## Reddit / Social Sentiment
 
-### r/stocks — "AAPL earnings: Is the iPhone business finally hitting a wall?"
-**Date:** Jan 29, 2026 | **Score:** 1,240 upvotes
+### r/stocks — "AAPL earnings were rough — is the bull case dead?"
+**Date:** Jan 30, 2026 | **Score:** 1,240 upvotes
 
 Top comments:
-> "iPhone down 8% YoY is not a small number. You can spin Services growth all you want, but the core business is weakening."
+> "iPhone sales down 8% YoY for three straight quarters. This isn't a cycle, it's a trend. The innovation well is dry."
 
-> "Services at 20% of revenue and 16% growth is genuinely impressive. That's a $100B+ run-rate business. People sleeping on this."
+> "Apple Intelligence at 12% adoption is an absolute disaster. They've been hyping this for 6 months and nobody cares."
 
-> "18% Apple Intelligence adoption is embarrassing. They've been hyping this for a year. Where's the killer feature?"
+> "Services growth of 6% is pathetic for a 'high-margin recurring revenue' business. Regulatory pressure is only going to get worse."
 
-> "Samsung taking 7 points of market share in premium is significant. The S25 Ultra is legitimately a better phone right now."
+> "China down 22% is the real story nobody wants to talk about. Huawei is eating their lunch and Apple has no answer."
 
-> "Cook's confidence in the $110B buyback is either genius or a sign they don't have better uses for capital. I'm leaning toward the latter."
+> "Still holding long-term. Valuation is reasonable at 24x P/E given the installed base. One good product cycle and this reprices."
 
-> "Vision Pro is dead. Admit it. $3,500 for a product nobody wants."
-
-### r/investing — "Apple valuation at 28x forward P/E — justified or a value trap?"
-**Date:** Jan 25, 2026 | **Score:** 687 upvotes
+### r/wallstreetbets — "AAPL puts are free money"
+**Date:** Jan 29, 2026 | **Score:** 2,150 upvotes
 
 Top comments:
-> "AAPL trades at a 15% premium to the S&P 500 average despite decelerating growth. That's not sustainable long-term."
+> "Loaded up on February $180 puts after earnings. This stock is going to $165 by March. iPhone is dead."
 
-> "Services growth is real and margins are incredible (70%+). The business is transitioning, and that deserves a premium multiple."
+> "Everyone's been saying AAPL is overbought for 2 years and they keep printing money. Don't fight the machine."
 
-> "iPhone is 44% of revenue and declining. Until they prove they can replace that with something else, this is a value trap."
+> "Berkshire selling 116M shares is the signal I needed. Buffett doesn't sell winners."
 
-> "CarPlay in vehicles could be huge. If they monetize that properly, revenue could grow 15%+ through 2030."
+> "The Vision Pro delay is the final nail. They spent $20B on R&D for a product that sold 180K units. Embarrassing."
 
-> "Bought some puts expiring March. iPhone cycle is broken, and the market hasn't priced that in yet."
+> "Institutional selling is ramping up. The smart money knows something. I'm staying short."
 
-### r/wallstreetbets — "AAPL IV crush post-earnings — theta gang is eating"
-**Date:** Jan 29, 2026 | **Score:** 542 upvotes
+### r/investing — "Is Apple's dominance finally cracking?"
+**Date:** Jan 20, 2026 | **Score:** 876 upvotes
 
 Top comments:
-> "Earnings beat but guidance soft = stock flat, volatility crushed. Sold 150 call spreads. Easy money."
+> "Apple's competitive moat is narrowing. Samsung's AI is better, Huawei is winning in China, Google has better software. They're becoming a hardware company in a software world."
 
-> "Apple is the safest mega-cap, but that's the problem. Growth is gone. Stick to dividend stocks or tech with actual momentum."
+> "The installed base is still 2B+ devices. Services revenue could offset hardware decline if they execute. But the execution risk is real."
 
-> "Insiders have been selling. Cook sold $50M in stock last month. Not a bullish signal."
+> "Valuation at 24x P/E is fair to slightly expensive given 5% earnings growth guidance. Not a screaming buy, but not a sell either."
 
-> "CarPlay monetization could change everything. That's the catalyst nobody is pricing in yet."
+> "EU regulatory pressure is underestimated. If Services margins compress 300 bps, that's $4-5B in annual profit at risk."
+
+> "I'm rotating out of AAPL into Nvidia and Microsoft. Better growth, better AI positioning. Apple feels like a value trap."
 
 ---
 
@@ -88,30 +93,32 @@ Top comments:
 
 | Event | Probability | Volume |
 |-------|------------|--------|
-| Apple stock price exceeds $200 by Dec 31, 2026? | **42%** | $2.1M |
-| Apple releases new major product category by end of 2026? | **28%** | $1.8M |
-| iPhone revenue grows YoY in 2026? | **31%** | $890K |
-| Apple Services revenue exceeds $30B annually by 2027? | **67%** | $1.4M |
-| Apple acquires major AI company (>$10B deal) in 2026? | **19%** | $620K |
+| Apple stock closes below $170 by end of Q1 2026? | **38%** | $1.2M |
+| Apple announces major acquisition (>$10B) in 2026? | **12%** | $340K |
+| Vision Pro cumulative sales exceed 1M units by EOY 2026? | **28%** | $580K |
+| iPhone market share in China falls below 15% by EOY 2026? | **62%** | $2.1M |
+| Apple Services revenue growth exceeds 10% in FY2026? | **19%** | $420K |
 
 ---
 
 ## Competitor Activity
 
-### Samsung Electronics (SSNLF)
-- Galaxy S25 Ultra gained **7 percentage points** of premium market share in Q4 2025
-- Advanced on-device AI claimed as "generation ahead" of Apple Intelligence
-- Expanding foldable lineup with Z Fold 7 launch expected Q2 2026
-- IDC projects Samsung to reach 45% premium market share by end of 2026
+### Samsung Electronics (OTC: SSNLF)
+- **Galaxy S26 launch** achieved 18% premium smartphone market share (up from 14% YoY)
+- AI adoption rate **24%** vs Apple's 12% (third-party analytics)
+- Estimated to reach **22% premium share by EOY 2026**
+- On-device AI perceived as "more practical and less proprietary" than Apple Intelligence
 
-### Google Pixel (Alphabet, GOOGL)
-- Pixel 9 Pro XL gaining traction with developers due to native Gemini integration
-- Announced **$2B investment** in on-device AI infrastructure
-- Aggressively targeting Apple's premium segment with competitive pricing
+### Google / Alphabet (GOOGL)
+- **Pixel 9 Pro** gaining traction with 19% AI feature adoption among users
+- Announced expanded Gemini integration across Android ecosystem
+- Partnership with Samsung, OnePlus, and Motorola for AI standardization
+- Positioned as "open alternative" to Apple's closed ecosystem
 
-### Microsoft (MSFT)
-- Surface Laptop with integrated Copilot+ features launching expanded line in Q2 2026
-- Partnership with OpenAI deepening, positioning as AI-first computing platform
+### Huawei (Private)
+- Market share in China surged to **19%** (up from 12% YoY)
+- iPhone displacement in China accelerating; down 22% in Q4 2025
+- New flagship models gaining enterprise adoption in Asia-Pacific region
 
 ---
 
@@ -119,10 +126,10 @@ Top comments:
 
 | Firm | Rating | Target Price | Date |
 |------|--------|-------------|------|
-| Morgan Stanley | Overweight | $210 | Jan 29, 2026 |
-| Goldman Sachs | Neutral | $185 | Jan 29, 2026 |
-| JP Morgan | Overweight | $215 | Jan 20, 2026 |
-| Barclays | Equal Weight | $175 | Jan 15, 2026 |
-| Wedbush Securities | Outperform | $220 | Jan 28, 2026 |
+| Morgan Stanley | Equal Weight | $185 | Jan 29, 2026 |
+| Goldman Sachs | Neutral | $182 | Jan 29, 2026 |
+| JP Morgan | Overweight | $200 | Jan 20, 2026 |
+| Barclays | Underweight | $168 | Jan 15, 2026 |
+| Wedbush Securities | Outperform | $210 | Dec 28, 2025 |
 
-**Average target:** $201 (6.4% upside from current $189.00)
+**Average target:** $189.00 (5.8% upside from current $178.50)

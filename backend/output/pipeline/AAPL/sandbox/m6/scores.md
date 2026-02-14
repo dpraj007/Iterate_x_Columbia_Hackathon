@@ -1,6 +1,6 @@
 # Scoring Results: m6
 
-**Ticker:** AAPL | **Rounds:** 3 | **Total Score:** 43/120
+**Ticker:** AAPL | **Rounds:** 3 | **Total Score:** 64/120
 
 ---
 
@@ -8,13 +8,13 @@
 
 | Metric | Score |
 |--------|-------|
-| Impact | 3/10 |
-| Feasibility | 4/10 |
-| Risk Adjusted Return | 2/10 |
-| Strategic Alignment | 5/10 |
-| **Subtotal** | **14/40** |
+| Impact | 6/10 |
+| Feasibility | 5/10 |
+| Risk Adjusted Return | 4/10 |
+| Strategic Alignment | 7/10 |
+| **Subtotal** | **22/40** |
 
-*Reasoning:* The original acquisition sprint proposal has been thoroughly undermined by the diagnostic gap: without proof that capability (vs. product design or marketing) is the binding constraint on upgrades, acquisitions are speculative. The 14-18% compound probability of success, 18-24 month timeline, and market's 19% skepticism make this a poor capital allocation decision. The refined 'diagnostic research first' approach is sound strategy, but it is not the acquisition sprint itself—it defers the move pending evidence that likely won't justify it.
+*Reasoning:* The strategy has meaningful defensive value in preventing further China market collapse (high alignment with survival imperatives), but the critic's core critique stands: a $4.5B annual hardware margin sacrifice to recover 2 points of market share and stabilize an installed base Apple could partially defend through other means is economically questionable. Feasibility is constrained by carrier control challenges and the geopolitical reality that Huawei's state backing makes price competition asymmetric. The 16% share target by Q4 2026 is testable, but the risk-adjusted return remains poor—the upside (Services optionality + share stabilization) doesn't meaningfully exceed the downside (margin destruction + potential strategic distraction from higher-ROI initiatives like AI/services innovation).
 
 ---
 
@@ -22,13 +22,13 @@
 
 | Metric | Score |
 |--------|-------|
-| Impact | 4/10 |
+| Impact | 6/10 |
 | Feasibility | 5/10 |
-| Risk Adjusted Return | 3/10 |
-| Strategic Alignment | 6/10 |
-| **Subtotal** | **18/40** |
+| Risk Adjusted Return | 4/10 |
+| Strategic Alignment | 7/10 |
+| **Subtotal** | **22/40** |
 
-*Reasoning:* The diagnostic framework is intellectually sound and addresses the critic's core concerns, but the original move (acquisition sprint) has been substantially weakened through the debate. The 60-90 day diagnostic work is feasible and strategically sensible, but without evidence that capability is actually the constraint—which remains unproven—the downstream acquisitions would be speculative. The move's impact depends entirely on diagnostic findings that don't yet exist, making risk-adjusted returns unfavorable at the $2-3B scale originally proposed.
+*Reasoning:* The move has meaningful defensive value in protecting $74B in Greater China revenue, but the critic's analysis exposed that the core math doesn't work: Services can't close the margin gap, cannibalization is structurally difficult to control, and the diagnostic mechanism was poorly designed until forced to tighten it. The 12-week pilot gate I proposed salvages feasibility but costs critical time against Huawei's momentum. Strategic alignment is strong (defensive posture fits Apple's ecosystem model), but risk-adjusted return is weak because even success only delays the real question—whether price or brand nationalism is the binding constraint—and the downside (brand damage from false start + permanent market share loss) exceeds the upside.
 
 ---
 
@@ -36,13 +36,13 @@
 
 | Metric | Score |
 |--------|-------|
-| Impact | 3/10 |
-| Feasibility | 4/10 |
-| Risk Adjusted Return | 2/10 |
-| Strategic Alignment | 2/10 |
-| **Subtotal** | **11/40** |
+| Impact | 6/10 |
+| Feasibility | 5/10 |
+| Risk Adjusted Return | 4/10 |
+| Strategic Alignment | 5/10 |
+| **Subtotal** | **20/40** |
 
-*Reasoning:* The acquisition sprint has been thoroughly discredited through this debate. It addresses an unproven constraint (AI capability vs. product design), carries ~75% probability of missing H2 2026 impact targets, and represents $3-5B in potentially misdirected capital with zero expected value. Even if executed flawlessly, it doesn't solve the core problem of iPhone revenue decline—which may stem from product design, market saturation, or organizational issues that acquisitions cannot fix. The status quo monitoring approach is strategically superior and avoids wasting shareholder capital on a solution searching for a problem.
+*Reasoning:* The move has meaningful potential (6/10 impact) to arrest China share loss if executed correctly, but feasibility is compromised by unresolved cannibalization unknowns and the need for a diagnostic-first approach (5/10). Risk-adjusted return is weak (4/10) because the $1.8B+ gross profit downside outweighs speculative Services offsets and competitor switcher gains without proof of 70%+ switcher rates. Strategic alignment is middling (5/10)—price compression contradicts Apple's premium positioning, though defending installed base in China has long-term value if the diagnostic validates feature-driven rather than price-driven competition.
 
 ---
 

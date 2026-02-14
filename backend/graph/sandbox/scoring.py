@@ -30,6 +30,7 @@ async def score_move(state: SandboxState) -> dict:
         response = await call_llm(
             system_prompt=dm_persona["system_prompt"],
             user_prompt=prompt,
+            max_tokens=512,
         )
         scores = _parse_scores(response, dm_persona["id"])
         return dm_persona["id"], scores

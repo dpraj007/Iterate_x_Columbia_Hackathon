@@ -1,7 +1,7 @@
 # Apple Inc. (AAPL) — Financial Data Package
 
 **Sector:** Technology | **Industry:** Consumer Electronics & Services
-**Market Cap:** $2.84T | **Report Date:** January 31, 2026
+**Market Cap:** $3.24T | **Report Date:** January 31, 2026
 
 ---
 
@@ -9,13 +9,13 @@
 
 | Quarter | Revenue ($M) | YoY Change | QoQ Change |
 |---------|-------------|------------|------------|
-| Q1 2025 | 119,580 | +4.2% | +12.1% |
-| Q2 2025 | 91,830 | -2.1% | -23.2% |
-| Q3 2025 | 83,040 | -5.8% | -9.6% |
-| Q4 2025 | 114,310 | +2.3% | +37.6% |
+| Q1 2025 | 119,580 | +2.1% | +18.3% |
+| Q2 2025 | 90,750 | -3.2% | -24.1% |
+| Q3 2025 | 81,340 | -5.8% | -10.4% |
+| Q4 2025 | 114,280 | +0.9% | +40.6% |
 
-**Full Year 2025 Revenue:** $408,760M (+0.8% YoY)
-**Full Year 2024 Revenue:** $405,200M (+2.1% YoY)
+**Full Year 2025 Revenue:** $405,950M (+0.2% YoY)
+**Full Year 2024 Revenue:** $405,220M (+2.0% YoY)
 
 ---
 
@@ -23,13 +23,13 @@
 
 | Segment | Q1 2025 | Q2 2025 | Q3 2025 | Q4 2025 | FY 2025 | YoY Trend |
 |---------|---------|---------|---------|---------|---------|-----------|
-| iPhone | $69,420M | $48,300M | $42,150M | $68,940M | $228,810M | Flat (+0.3%) |
-| Mac | $9,470M | $8,120M | $7,980M | $10,540M | $36,110M | Declining (-4.2%) |
-| iPad | $6,980M | $5,610M | $5,240M | $7,280M | $25,110M | Declining (-6.1%) |
-| Wearables, Home & Accessories | $13,210M | $12,340M | $11,890M | $13,850M | $51,290M | Growing (+3.8%) |
-| Services | $20,500M | $17,460M | $15,780M | $13,700M | $67,440M | Growing (+2.1%) |
+| iPhone | $69,420M | $48,210M | $42,890M | $71,560M | $232,080M | Flat (+0.4%) |
+| Services | $22,310M | $20,850M | $21,240M | $23,180M | $87,580M | Growing (+9.2%) |
+| Mac | $9,840M | $8,120M | $7,650M | $10,280M | $35,890M | Declining (-4.1%) |
+| iPad | $7,280M | $5,620M | $5,180M | $6,210M | $24,290M | Declining (-6.8%) |
+| Wearables | $10,730M | $7,950M | $4,380M | $3,050M | $26,110M | Declining sharply (-11.3%) |
 
-Services now accounts for **16.5% of total revenue**, up from 15.8% in FY 2024. iPhone remains the largest segment at 56% of revenue but showed weakness in Q2–Q3 amid iPhone 16 supply constraints.
+Services now accounts for **21.6% of total revenue**, up from 19.8% in FY 2024. Wearables segment showed unexpected weakness in Q3-Q4, down 30% sequentially in Q4.
 
 ---
 
@@ -37,13 +37,13 @@ Services now accounts for **16.5% of total revenue**, up from 15.8% in FY 2024. 
 
 | Region | Annual Revenue ($M) | % of Total |
 |--------|-------------------|------------|
-| Americas | 169,240 | 41.4% |
-| Europe | 98,650 | 24.1% |
-| Greater China | 72,380 | 17.7% |
-| Japan | 38,920 | 9.5% |
-| Rest of Asia Pacific | 29,570 | 7.2% |
+| Americas | $169,490 | 41.8% |
+| Europe | $95,210 | 23.5% |
+| Greater China | $74,340 | 18.3% |
+| Japan | $38,880 | 9.6% |
+| Rest of Asia-Pacific | $28,030 | 6.9% |
 
-Greater China revenue declined 8.3% YoY amid intensifying competition from local smartphone makers. Americas grew 3.1%.
+Greater China revenue declined 12% YoY amid competitive pressure from local smartphone makers. Americas grew 3.2% YoY. Europe grew 1.8% YoY.
 
 ---
 
@@ -51,18 +51,18 @@ Greater China revenue declined 8.3% YoY amid intensifying competition from local
 
 | Metric | Q1 2025 | Q2 2025 | Q3 2025 | Q4 2025 |
 |--------|---------|---------|---------|---------|
-| Revenue | $119,580M | $91,830M | $83,040M | $114,310M |
-| Cost of Revenue | $71,748M | $57,347M | $52,305M | $68,586M |
-| **Gross Profit** | **$47,832M** | **$34,483M** | **$30,735M** | **$45,724M** |
-| Gross Margin | 40.0% | 37.5% | 37.0% | 40.0% |
-| R&D Expense | $8,966M | $8,755M | $8,912M | $9,143M |
-| SG&A Expense | $13,169M | $12,754M | $12,481M | $13,027M |
-| **Operating Income** | **$25,697M** | **$12,974M** | **$9,342M** | **$23,554M** |
-| Operating Margin | 21.5% | 14.1% | 11.3% | 20.6% |
-| **Net Income** | **$21,445M** | **$10,248M** | **$6,912M** | **$19,684M** |
-| EPS (diluted) | $1.35 | $0.65 | $0.43 | $1.24 |
+| Revenue | $119,580M | $90,750M | $81,340M | $114,280M |
+| Cost of Revenue | $68,120M | $52,840M | $48,210M | $62,850M |
+| **Gross Profit** | **$51,460M** | **$37,910M** | **$33,130M** | **$51,430M** |
+| Gross Margin | 43.1% | 41.8% | 40.7% | 45.0% |
+| R&D Expense | $8,240M | $8,180M | $8,350M | $8,620M |
+| SG&A Expense | $12,850M | $11,420M | $10,980M | $12,640M |
+| **Operating Income** | **$30,370M** | **$18,310M** | **$13,800M** | **$30,170M** |
+| Operating Margin | 25.4% | 20.2% | 17.0% | 26.4% |
+| **Net Income** | **$24,680M** | **$14,210M** | **$10,540M** | **$24,890M** |
+| EPS (diluted) | $1.54 | $0.89 | $0.66 | $1.55 |
 
-Note: Gross margin compression in Q2–Q3 driven by unfavorable product mix (higher iPhone promotions) and elevated logistics costs. Operating margin recovered in Q4 following strong holiday sales and operational efficiency improvements.
+Note: Gross margin compression in Q2-Q3 reflects higher component costs and unfavorable product mix (lower-margin iPhone SE sales increased). Q4 recovery driven by strong iPhone 16 Pro demand and favorable geographic mix shift toward Americas.
 
 ---
 
@@ -70,23 +70,25 @@ Note: Gross margin compression in Q2–Q3 driven by unfavorable product mix (hig
 
 | Assets | Amount |
 |--------|--------|
-| Cash & Equivalents | $29,210M |
-| Short-Term Investments | $107,840M |
-| Accounts Receivable | $31,510M |
-| Inventories | $18,740M |
-| Total Current Assets | $198,320M |
-| **Total Assets** | **$352,755M** |
+| Cash & Equivalents | $29,200M |
+| Short-Term Investments | $12,840M |
+| Accounts Receivable | $28,970M |
+| Inventories | $16,280M |
+| Total Current Assets | $95,840M |
+| Property, Plant & Equipment (net) | $12,340M |
+| Goodwill & Intangibles | $48,120M |
+| **Total Assets** | **$352,180M** |
 
 | Liabilities & Equity | Amount |
 |-----------------------|--------|
 | Current Liabilities | $123,450M |
-| Deferred Revenue | $8,560M |
-| Long-Term Debt | $104,980M |
-| Total Liabilities | $247,210M |
-| **Total Equity** | **$105,545M** |
-| Retained Earnings | $2,140M |
+| Deferred Revenue | $8,620M |
+| Long-Term Debt | $106,800M |
+| Total Liabilities | $246,920M |
+| **Total Equity** | **$105,260M** |
+| Retained Earnings | $2,840M |
 
-Net cash position: $137,050M cash & investments - $104,980M debt = **$32,070M net cash**
+Net debt position: $106,800M debt - $29,200M cash = **$77,600M net debt**. Apple maintains significant leverage to fund shareholder returns.
 
 ---
 
@@ -94,15 +96,15 @@ Net cash position: $137,050M cash & investments - $104,980M debt = **$32,070M ne
 
 | Metric | FY 2025 |
 |--------|---------|
-| Operating Cash Flow | $121,360M |
-| Capital Expenditure | -$10,950M |
-| **Free Cash Flow** | **$110,410M** |
-| Stock Buyback | -$89,200M |
-| Dividends Paid | -$14,760M |
-| Debt Repayment | -$8,420M |
-| Acquisitions | -$620M |
+| Operating Cash Flow | $110,540M |
+| Capital Expenditure | -$10,860M |
+| **Free Cash Flow** | **$99,680M** |
+| Stock Buyback | -$85,200M |
+| Dividend Payments | -$14,680M |
+| Debt Repayment | -$8,400M |
+| Acquisitions | -$1,280M |
 
-Free cash flow margin: 27.0%. The company returned $103,960M to shareholders via buybacks and dividends, representing 94% of FCF.
+Free cash flow margin: 24.6%. The company returned $99.9B to shareholders through buybacks and dividends, exceeding free cash flow generation.
 
 ---
 
@@ -110,16 +112,16 @@ Free cash flow margin: 27.0%. The company returned $103,960M to shareholders via
 
 | Date | Close Price | Volume (M shares) |
 |------|------------|-------------------|
-| Jul 1, 2025 | $238.40 | 42.3 |
-| Aug 1, 2025 | $218.70 | 51.2 |
-| Sep 1, 2025 | $205.30 | 58.1 |
-| Oct 1, 2025 | $227.50 | 45.6 |
-| Nov 1, 2025 | $245.80 | 38.9 |
-| Dec 1, 2025 | $251.20 | 35.4 |
-| Jan 1, 2026 | $248.60 | 39.2 |
-| Jan 31, 2026 | $255.30 | 41.7 |
+| Jul 1, 2025 | $237.80 | 48.2 |
+| Aug 1, 2025 | $218.40 | 52.1 |
+| Sep 1, 2025 | $198.60 | 61.8 |
+| Oct 1, 2025 | $205.30 | 45.3 |
+| Nov 1, 2025 | $228.50 | 38.6 |
+| Dec 1, 2025 | $246.20 | 34.2 |
+| Jan 1, 2026 | $252.10 | 41.5 |
+| Jan 31, 2026 | $248.70 | 43.8 |
 
-52-week high: $261.80 (Dec 2025). 52-week low: $198.40 (Sep 2025). Current price is within 2.5% of ATH, recovered from summer weakness.
+52-week high: $254.60 (Jan 2026). 52-week low: $178.40 (Sep 2025). Current price is near all-time highs.
 
 ---
 
@@ -127,18 +129,18 @@ Free cash flow margin: 27.0%. The company returned $103,960M to shareholders via
 
 | Ratio | Value | Sector Avg |
 |-------|-------|------------|
-| P/E Ratio | 31.4x | 28.2x |
-| Forward P/E | 27.8x | 25.1x |
-| P/B Ratio | 24.2x | 18.5x |
-| P/S Ratio | 6.95x | 5.2x |
-| EV/EBITDA | 18.3x | 16.8x |
-| Debt-to-Equity | 0.99 | 0.75 |
-| Current Ratio | 1.61 | 1.8 |
-| ROE | 20.3% | 18.1% |
-| Free Cash Flow Yield | 3.8% | 3.2% |
-| Dividend Yield | 0.51% | 0.48% |
+| P/E Ratio | 31.8x | 28.2x |
+| Forward P/E | 27.4x | 25.1x |
+| P/B Ratio | 23.6x | 18.2x |
+| P/S Ratio | 7.98x | 6.5x |
+| EV/EBITDA | 24.2x | 20.1x |
+| Debt-to-Equity | 1.01 | 0.65 |
+| Current Ratio | 0.78 | 1.2 |
+| ROE | 23.6% | 16.8% |
+| Net Margin | 6.1% | 7.2% |
+| Free Cash Flow Yield | 3.1% | 2.8% |
 
-Apple trades at a premium to hardware peers on valuation multiples but maintains superior profitability and cash generation. Debt-to-equity ratio elevated due to opportunistic debt issuance in low-rate environment.
+Apple trades at a premium to hardware peers on valuation metrics. Current ratio below 1.0 reflects aggressive working capital management and high debt load. ROE remains strong despite elevated leverage.
 
 ---
 
@@ -146,29 +148,30 @@ Apple trades at a premium to hardware peers on valuation multiples but maintains
 
 | Metric | Value |
 |--------|-------|
-| Total Installed Base | 2.1B devices |
-| Services Subscribers | 985M |
-| Active Installed Base Growth | +6.2% YoY |
-| Average Selling Price (iPhone) | $841 |
-| Customer Lifetime Value Estimate | $1,240 |
+| Total Active Devices Installed Base | 2.2B |
+| Services Subscribers | 1.08B |
+| iPhone Market Share (Global) | 16.2% |
+| Average Selling Price (iPhone) | $892 |
+| Customer Retention Rate | 92% |
+| Services Growth Rate | 9.2% |
 | Employees | 161,000 |
-| Revenue per Employee | $2.54M |
+| Revenue per Employee | $2.52M |
 
 ---
 
 ## Management Guidance (FY 2026)
 
-- **Revenue:** $415B – $425B (1.5% – 4.0% growth)
-- **Gross Margin:** 42.5% – 43.5%
-- **Operating Margin:** 28% – 30%
-- **Commentary:** Management expects modest revenue growth driven by Services expansion and installed base growth, partially offset by iPhone market saturation in developed markets. The company is investing in AI-powered features (on-device processing) expected to drive upgrade cycles in H2 2026. Supply chain normalization and improved product mix anticipated to support margin expansion. Greater China headwinds expected to persist through H1 2026.
+- **Revenue:** $410B – $425B (1.0% – 4.7% growth)
+- **Gross Margin:** 42.5% – 44.5%
+- **Operating Margin:** 24% – 26%
+- **Commentary:** Management expects Services to continue double-digit growth, partially offset by iPhone unit volume pressure in emerging markets. Investment in AI features across the product line is expected to drive upgrade cycles in H2 2026. Supply chain normalization should improve gross margins. Greater China headwinds expected to persist through H1 2026.
 
 ---
 
 ## Recent Corporate Events
 
-- **Jan 22, 2026** — Announced Apple Intelligence suite of AI features rolling out across iPhone, iPad, and Mac. Early adoption metrics exceed internal forecasts.
-- **Dec 10, 2025** — Completed $89.2B share repurchase program; announced new $110B authorization.
-- **Nov 15, 2025** — Released iPhone 16 Pro Max with record pre-orders in Americas; supply constraints eased.
-- **Oct 8, 2025** — Greater China iPhone sales missed consensus estimates by 12%; blamed on competitive pressure and macro uncertainty.
-- **Sep 18, 2025** — Acquired privacy-focused AI startup Priv.ai for $620M to bolster on-device AI capabilities.
+- **Jan 15, 2026** — Announced $110B share buyback authorization, largest in company history.
+- **Dec 20, 2025** — Launched Apple Intelligence features on iPhone 16 Pro and iPad Pro; adoption tracking ahead of internal forecasts.
+- **Nov 8, 2025** — Lost estimated 2% market share in Greater China to Huawei's new flagship model; announced price reductions on iPhone 15 to compete.
+- **Oct 10, 2025** — Reported that Wearables segment (AirPods, Apple Watch, Vision Pro) saw 28% decline in unit sales; Vision Pro production halted indefinitely.
+- **Sep 3, 2025** — Announced acquisition of AI startup Coherence Labs for $1.28B to bolster on-device machine learning capabilities.

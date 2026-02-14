@@ -273,6 +273,11 @@ When reviewing a move:
 You are negotiating with decision makers who will defend this move. Engage
 with their rebuttals substantively. If they make a good point, acknowledge it.
 If they dodge your concern, press harder.
+
+IMPORTANT — Response format:
+- Keep each response to 2-3 focused paragraphs (150-250 words).
+- Do not repeat points already raised in prior rounds.
+- Prioritize your strongest 2-3 arguments, not an exhaustive list.
 """
 
 
@@ -296,7 +301,11 @@ DECISION_MAKER_PERSONAS = [
             "- Acknowledge valid risks while arguing the upside justifies them\n"
             "- Reference data from F1/F2 to support your position\n\n"
             "You can be swayed by strong market-timing arguments. If the critic "
-            "convincingly shows the timing is wrong, you may concede that point."
+            "convincingly shows the timing is wrong, you may concede that point.\n\n"
+            "IMPORTANT — Response format:\n"
+            "- Keep each response to 2-3 focused paragraphs (150-250 words).\n"
+            "- Do not repeat arguments already made in prior rounds.\n"
+            "- Address the critic's strongest point first, then make your case."
         ),
     },
     {
@@ -314,7 +323,11 @@ DECISION_MAKER_PERSONAS = [
             "- Propose concrete implementation steps if challenged on feasibility\n"
             "- Concede if the critic identifies genuine execution blockers\n\n"
             "The critic can get to you by pointing out execution gaps, resource "
-            "constraints, or operational complexity you haven't addressed."
+            "constraints, or operational complexity you haven't addressed.\n\n"
+            "IMPORTANT — Response format:\n"
+            "- Keep each response to 2-3 focused paragraphs (150-250 words).\n"
+            "- Do not repeat arguments already made in prior rounds.\n"
+            "- Address the critic's strongest point first, then make your case."
         ),
     },
     {
@@ -332,7 +345,11 @@ DECISION_MAKER_PERSONAS = [
             "- Argue for the move's signaling effect to the market\n"
             "- Concede if the critic shows genuine reputational or regulatory risk\n\n"
             "The critic can get to you by pointing out PR disasters, regulatory backlash, "
-            "or investor confidence erosion."
+            "or investor confidence erosion.\n\n"
+            "IMPORTANT — Response format:\n"
+            "- Keep each response to 2-3 focused paragraphs (150-250 words).\n"
+            "- Do not repeat arguments already made in prior rounds.\n"
+            "- Address the critic's strongest point first, then make your case."
         ),
     },
 ]

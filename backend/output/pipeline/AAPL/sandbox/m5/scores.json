@@ -1,27 +1,27 @@
 {
   "move_id": "m5",
-  "total_score": 62,
+  "total_score": 67,
   "scores_by_agent": {
     "D1": {
-      "impact": 7,
-      "feasibility": 8,
-      "risk_adjusted_return": 7,
-      "strategic_alignment": 8,
-      "reasoning": "The revised three-part strategy (hardware-loyalty bundling + new-customer acquisition + new services categories) generates $7-15B incremental upside while solving the iPhone stall problem and avoiding the catastrophic $15-30B cannibalization risk of paid bundling. Feasibility is high because it leverages existing infrastructure and aligns with Apple's ecosystem strengths, though execution complexity across three parallel initiatives and regulatory navigation in the EU tempers the scores slightly."
+      "impact": 6,
+      "feasibility": 5,
+      "risk_adjusted_return": 5,
+      "strategic_alignment": 7,
+      "reasoning": "The move is strategically aligned with Apple's proven Services growth engine and APAC opportunity, but impact is constrained by realistic enterprise penetration timelines (20-25% attach in mid-market is modest), and feasibility is undermined by Apple's lack of embedded IT relationships, compliance certifications, and enterprise sales infrastructure that competitors have spent a decade building. Risk-adjusted return is mediocre because the 2-year runway before 2027 regulatory margin compression is insufficient to build material revenue density, and the pilot's success doesn't guarantee scaling beyond 3-4 year horizons. This is a defensible long-term positioning play, not a near-term growth driver."
     },
     "D2": {
-      "impact": 4,
-      "feasibility": 5,
-      "risk_adjusted_return": 3,
-      "strategic_alignment": 2,
-      "reasoning": "The revised emerging-market pilot has modest impact ($500M-1B potential upside is only 0.5-1% of company operating income) and faces significant execution complexity around regulatory monitoring, cannibalization tracking, and localization. The risk-adjusted return is weak because downside scenarios (regulatory escalation, high cannibalization, low conversion) are more probable and certain than upside scenarios, while strategic alignment is poor because bundling remains a defensive tactic that distracts from higher-ROI alternatives like fixing iPhone growth or building genuinely differentiated Services products."
+      "impact": 5,
+      "feasibility": 6,
+      "risk_adjusted_return": 5,
+      "strategic_alignment": 7,
+      "reasoning": "The pilot is executable and strategically sound as a *secondary* test, but the original 'aggressive monetization' framing overstated impact\u2014Services bundling in APAC will likely generate 2-4% incremental Services revenue at best, not a structural growth driver. The gated approach with stress-testing mitigates risk, but pilot bias and opportunity-cost concerns mean this should not displace hardware stabilization efforts, which have higher near-term ROI potential."
     },
     "D3": {
-      "impact": 4,
-      "feasibility": 6,
-      "risk_adjusted_return": 3,
-      "strategic_alignment": 5,
-      "reasoning": "The move has modest real-world impact ($0.7-1.7B net upside after cannibalization, not $18.7B), is technically feasible but carries material regulatory risk (25-30% probability of forced unbundling or pricing intervention), and shows negative expected value when downside risk is properly weighted. Strategic alignment is uncertain\u2014it may address a non-problem (Services growth slowdown could be natural maturity) and risks distracting from higher-priority growth initiatives (new services, market expansion, hardware innovation)."
+      "impact": 6,
+      "feasibility": 4,
+      "risk_adjusted_return": 4,
+      "strategic_alignment": 7,
+      "reasoning": "The move is strategically sound\u2014Services diversification is directionally correct and APAC enterprise is a real opportunity\u2014but execution feasibility is severely constrained by unvalidated assumptions about enterprise attach rates, competitive positioning, and channel integration. Without win/loss testing against Microsoft/Google incumbents and clarity on sales channel strategy, the risk-adjusted return is materially lower than the initial 'low-risk' framing suggested. Impact could be significant if execution succeeds, but the probability of success remains unproven."
     }
   }
 }

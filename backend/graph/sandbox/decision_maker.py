@@ -31,10 +31,13 @@ Here is the negotiation transcript so far:
 
 Respond to the critic's latest points. Defend the move where you believe
 it has merit, and concede where the critic makes valid points.
+
+Be concise — respond in 2-3 paragraphs. Address the critic's strongest new point first.
 """
         response = await call_llm(
             system_prompt=dm_persona["system_prompt"],
             user_prompt=prompt,
+            max_tokens=2048,
         )
         return log_key, {"role": dm_persona["id"], "content": response, "round": round_num}
 
