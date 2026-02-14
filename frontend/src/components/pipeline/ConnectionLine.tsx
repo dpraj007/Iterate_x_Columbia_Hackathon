@@ -7,16 +7,42 @@
 
 "use client";
 
-// TODO: Implement ConnectionLine
-// - SVG or div-based line/arrow
-// - Idle: zinc-700 dashed
-// - Active: cyan-500 solid with pulse animation
-// - Framer Motion for glow effect
+import { motion } from "framer-motion";
 
 export function ConnectionLine({ active = false }: { active?: boolean }) {
+  console.log('[ConnectionLine] Render', { active });
+
   return (
-    <div
-      className={`w-12 h-0.5 ${active ? "bg-cyan-500" : "bg-zinc-700"}`}
-    />
+    <div className="relative flex items-center w-16 h-8 mx-1">
+      {/* Base line */}
+      <div
+        className={`w-full h-[2px] rounded-full transition-colors duration-500 ${active ? "bg-cyan-500/60" : "bg-zinc-700/50"
+          }`}
+      />
+
+      {/* Arrow head */}
+      <div
+        className={`absolute right-0 w-0 h-0 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent transition-colors duration-500 ${active
+            ? "border-l-[6px] border-l-cyan-500/60"
+            : "border-l-[6px] border-l-zinc-700/50"
+          }`}
+      />
+
+      {/* Flowing dot (visible only when active) */}
+      {active && (
+        <motion.div
+          className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.6)]"
+          animate={{
+            x: [0, 56],
+            opacity: [0, 1, 1, 0],
+          }}
+          transition={{
+            duration: 1.5,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      )}
+    </div>
   );
 }

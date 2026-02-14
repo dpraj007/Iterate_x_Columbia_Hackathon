@@ -51,4 +51,5 @@ class AnalysisStatus(BaseModel):
     analysis_id: str
     ticker: str
     status: str                           # "running" | "complete" | "error"
+    error: Optional[str] = None           # Optional error message
     result: Optional[AnalysisResult] = None

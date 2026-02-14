@@ -25,6 +25,7 @@ async def get_llm_client():
             model=settings.llm_model,
             api_key=settings.llm_api_key,
             temperature=settings.llm_temperature,
+            max_tokens=4096,
         )
     else:
         raise ValueError(f"Unknown LLM provider: {settings.llm_provider}")

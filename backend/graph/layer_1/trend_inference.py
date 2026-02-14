@@ -23,12 +23,16 @@ Analyze this data and produce your inference document.
     f2 = await call_llm(
         system_prompt=TREND_INFERENCE_PERSONA,
         user_prompt=prompt,
+        agent_id="trend_inference",
+        layer=1,
     )
 
     return {
         "f2_trend_inference": f2,
         "status_updates": [
+            {"event": "layer_start", "layer": 1},
+            {"event": "agent_start", "layer": 1, "agent_id": "trend_inference"},
             {"event": "agent_complete", "layer": 1,
-             "agent_id": "trend_inference", "output": "F2"}
+             "agent_id": "trend_inference", "output": "F2"},
         ],
     }

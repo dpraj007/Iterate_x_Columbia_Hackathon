@@ -9,7 +9,7 @@ export const LAYER_CONFIG = [
     id: "layer_0",
     name: "Data Gathering",
     description: "Collecting financial and news data",
-    agentCount: 0,
+    agentCount: 2,
     color: "zinc",
   },
   {

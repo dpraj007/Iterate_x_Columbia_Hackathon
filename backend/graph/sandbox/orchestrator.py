@@ -19,7 +19,7 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
     moves = state["move_suggestions"]
     all_scores = []
     all_logs = []
-    status_updates = []
+    status_updates = [{"event": "layer_start", "layer": "sandbox"}]
 
     for move in moves:
         # Create Blaxel sandbox for this negotiation

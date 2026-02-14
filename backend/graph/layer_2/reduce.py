@@ -7,16 +7,23 @@ See: docs/architecture/LLD_layer_2.md § 4.3
 
 def layer_2_reduce(state: dict) -> dict:
     """
-    After all 5 analyst agents complete, sort moves by move_id.
+    After all 5 analyst agents complete, emit layer_complete event.
+    move_suggestions are already accumulated via the Annotated[list, add] reducer.
+    We do NOT re-write move_suggestions here to avoid duplicate appends.
     """
     moves = state.get("move_suggestions", [])
-    moves_sorted = sorted(moves, key=lambda m: int(m["move_id"][1:]))
+
+    artifacts = [
+        {"id": m["move_id"],
+         "name": f"{m['move_id']} — {m.get('title', 'Untitled')} ({m.get('risk_level', '?')} risk, {m.get('persona', '')})",
+         "content": m.get("content", "")}
+        for m in moves
+    ]
 
     return {
-        "move_suggestions": moves_sorted,
         "status_updates": [
             {"event": "layer_complete", "layer": 2, "status": "done",
-             "artifacts": [m["move_id"] for m in moves_sorted],
-             "total_moves": len(moves_sorted)}
+             "artifacts": artifacts,
+             "total_moves": len(moves)}
         ],
     }

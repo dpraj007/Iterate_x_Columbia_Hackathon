@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl:*)",
+      "Bash(python -m json.tool:*)",
+      "Bash(npx next build)",
+      "Bash(timeout 30 python:*)",
+      "mcp__blaxel-docs__SearchDocumentation",
+      "Bash(python:*)",
+      "mcp__ide__getDiagnostics"
+    ]
+  }
+}

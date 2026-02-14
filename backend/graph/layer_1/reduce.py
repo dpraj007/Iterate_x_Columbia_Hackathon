@@ -13,6 +13,11 @@ def layer_1_reduce(state: dict) -> dict:
     return {
         "status_updates": [
             {"event": "layer_complete", "layer": 1, "status": "done",
-             "artifacts": ["F1", "F2"]}
+             "artifacts": [
+                 {"id": "F1", "name": "F1 — Financial Inference",
+                  "content": state.get("f1_financial_inference", "")},
+                 {"id": "F2", "name": "F2 — Trend Inference",
+                  "content": state.get("f2_trend_inference", "")},
+             ]}
         ],
     }

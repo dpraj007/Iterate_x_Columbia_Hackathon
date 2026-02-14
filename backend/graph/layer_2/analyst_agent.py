@@ -28,6 +28,8 @@ async def analyst_agent(state: dict) -> dict:
     raw_response = await call_llm(
         system_prompt=persona["system_prompt"],
         user_prompt=prompt,
+        agent_id=persona["id"],
+        layer=2,
     )
 
     moves = _parse_three_moves(raw_response, persona, ticker)
@@ -35,9 +37,11 @@ async def analyst_agent(state: dict) -> dict:
     return {
         "move_suggestions": moves,
         "status_updates": [
+            {"event": "layer_start", "layer": 2},
+            {"event": "agent_start", "layer": 2, "agent_id": persona["id"]},
             {"event": "agent_complete", "layer": 2,
              "agent_id": persona["id"], "persona": persona["name"],
-             "move_count": len(moves)}
+             "move_count": len(moves)},
         ],
     }
 
@@ -71,9 +75,16 @@ def _get_global_move_index(agent_id: str, local_index: int) -> int:
 
 
 def _split_into_sections(response: str) -> list[str]:
-    """Splits LLM response into sections by --- delimiters."""
-    sections = re.split(r'\n---\n', response)
-    return [s for s in sections if s.strip()]
+    """Splits LLM response into sections by ## [RISK] Move headers."""
+    # Split on ## headers that contain risk level keywords
+    pattern = r'(?=##\s*\[?\s*(?:Low|Medium|High)[\s\-]*Risk\s*\]?\s*Move)'
+    sections = re.split(pattern, response, flags=re.IGNORECASE)
+    sections = [s for s in sections if s.strip() and re.search(r'Move', s, re.IGNORECASE)]
+    if not sections:
+        # Fallback: try --- delimiters
+        sections = re.split(r'\n---\n', response)
+        sections = [s for s in sections if s.strip()]
+    return sections
 
 
 def _extract_title(section: str) -> str:

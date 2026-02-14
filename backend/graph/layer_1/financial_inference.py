@@ -23,12 +23,16 @@ Analyze this data and produce your inference document.
     f1 = await call_llm(
         system_prompt=FINANCIAL_INFERENCE_PERSONA,
         user_prompt=prompt,
+        agent_id="financial_inference",
+        layer=1,
     )
 
     return {
         "f1_financial_inference": f1,
         "status_updates": [
+            {"event": "layer_start", "layer": 1},
+            {"event": "agent_start", "layer": 1, "agent_id": "financial_inference"},
             {"event": "agent_complete", "layer": 1,
-             "agent_id": "financial_inference", "output": "F1"}
+             "agent_id": "financial_inference", "output": "F1"},
         ],
     }
