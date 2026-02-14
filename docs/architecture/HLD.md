@@ -33,8 +33,8 @@ The backend is a **LangGraph pipeline** wrapped in **FastAPI**. The frontend is 
 │  │  └─────────┘   └─────────┘   └─────────┘   └───────────┘ │     │
 │  │       │              │              │              │        │     │
 │  │       ▼              ▼              ▼              ▼        │     │
-│  │   raw data      F1 + F2       m1 – m15       scores +     │     │
-│  │   (CSV/JSON)   (markdown)    (markdown)    conversation    │     │
+│  │   synthetic     F1 + F2       m1 – m15       scores +     │     │
+│  │   (markdown)   (markdown)    (markdown)    conversation    │     │
 │  │                                               logs         │     │
 │  └────────────────────────────────────────────────────────────┘     │
 │                                                                     │
@@ -55,7 +55,7 @@ The entire system is one compiled `StateGraph`. Layers are represented as nodes 
 START
   │
   ▼
-[layer_0_gather]          ── single node, sequential
+[layer_0_gather]          ── single node, 2 parallel LLM calls (synthesizer)
   │
   ▼
 [layer_1_dispatch]        ── conditional edge returns 2x Send (parallel)
@@ -124,8 +124,8 @@ class PipelineState(TypedDict):
     company_ticker: str
 
     # Layer 0 output
-    financial_data_raw: str          # raw CSV/JSON from scrapers
-    news_data_raw: str               # raw news/sentiment data
+    financial_data_raw: str          # synthetic financial data (markdown)
+    news_data_raw: str               # synthetic news/sentiment data (markdown)
 
     # Layer 1 output
     f1_financial_inference: str      # F1 markdown
@@ -152,7 +152,7 @@ class PipelineState(TypedDict):
 
 | Stage | Input | Output | Agents | Parallelism |
 |-------|-------|--------|--------|-------------|
-| Layer 0 | Company ticker | Raw financial data + raw news data | 0 (scripts only) | Sequential |
+| Layer 0 | Company ticker | Synthetic financial data + news data (markdown) | 1 (LLM synthesizer, 2 parallel calls) | Parallel |
 | Layer 1 | Raw data | F1 (financial inference) + F2 (trend inference) | 2 | Parallel |
 | Layer 2 | F1 + F2 | m1.md – m15.md (15 move suggestions) | 5 | Parallel |
 | Sandbox (L3+L4) | One mx.md at a time | Score (out of 120) + conversation logs (i1, i2, i3) | 1 critic + 3 DMs | Policies: sequential. Within round: parallel |
@@ -166,7 +166,7 @@ class PipelineState(TypedDict):
 |-----------|-----------|
 | Agent Orchestration | LangGraph (StateGraph, Send, subgraphs) |
 | Backend Framework | FastAPI (Python) |
-| LLM Provider | Configurable (OpenAI, Anthropic, etc.) |
+| LLM Provider | Anthropic Claude Haiku (`claude-haiku-4-5`) via Anthropic Python SDK |
 | Agent Sandboxing | Blaxel (microVM sandboxes, Python SDK) |
 | Real-time Communication | SSE (Server-Sent Events) |
 | Frontend | NextJS (App Router) |

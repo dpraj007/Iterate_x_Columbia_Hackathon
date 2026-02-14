@@ -1,4 +1,4 @@
-# Low-Level Design — Layer 1: Inference from Raw Data
+# Low-Level Design — Layer 1: Chunked Inference from Raw Data
 
 ## 1. Purpose
 
@@ -6,7 +6,7 @@ Layer 1 takes the raw data from Layer 0 and produces **two inference documents**
 - **F1** — Financial Inference Markdown
 - **F2** — Trend Inference Markdown
 
-These documents elaborate on what the raw data implies. No strategic decisions are made here — only analysis and interpretation.
+Each agent processes its input in **~20-line chunks** rather than feeding the entire document at once. This prevents the LLM from being overloaded and produces focused, section-level analysis that is appended together.
 
 ---
 
@@ -14,8 +14,8 @@ These documents elaborate on what the raw data implies. No strategic decisions a
 
 | | Description |
 |---|---|
-| **Input** | `financial_data_raw: str` (JSON from Layer 0) |
-| **Input** | `news_data_raw: str` (JSON from Layer 0) |
+| **Input** | `financial_data_raw: str` (Markdown from Layer 0) |
+| **Input** | `news_data_raw: str` (Markdown from Layer 0) |
 | **Output** | `f1_financial_inference: str` (F1 markdown document) |
 | **Output** | `f2_trend_inference: str` (F2 markdown document) |
 
@@ -34,54 +34,93 @@ Layer 1 has exactly 2 agents:
 
 Both agents run **in parallel** using LangGraph's `Send` API since their inputs and outputs are independent.
 
-### 3.2 System Prompts
+### 3.2 Chunked Processing Strategy
+
+Each agent follows this pattern:
+
+1. **Split** the raw markdown into chunks of ~20 lines using `split_into_chunks()`
+2. **Process pairs** of chunks — for each pair (chunk i, chunk i+1), run both LLM calls in parallel via `asyncio.gather`
+3. **Append** all chunk inferences in order, separated by `---`, to build the final document
+4. **Prepend** a header (e.g., `# Financial Inference — {ticker}`)
+
+For a 175-line financial document, this produces ~9 chunks, processed in ~5 sequential steps (pairs). Each LLM call generates 3-5 sentences of focused analysis.
+
+### 3.3 System Prompts
+
+The chunk-level personas instruct the LLM to produce **concise, section-specific** analysis (3-5 sentences per chunk) rather than a full document:
 
 ```python
-# config/personas.py (Layer 1 personas)
+# config/personas.py (Layer 1 chunk-level personas)
 
-FINANCIAL_INFERENCE_PERSONA = """
+FINANCIAL_CHUNK_INFERENCE_PERSONA = """
 You are a senior quantitative analyst at a top-tier investment bank.
-You are given raw financial data for a publicly listed company.
+You are given a SECTION of financial data for a publicly listed company
+(not the full document — just one part of it).
 
-Your job is to analyze the data and produce a detailed inference document.
-Focus on:
-- Revenue trends (quarter-over-quarter, year-over-year)
-- Profitability metrics (net income, EPS, margins)
-- Balance sheet health (debt levels, cash position, liquidity)
-- Stock price momentum and valuation ratios
-- Any anomalies or inflection points in the data
+Your job is to analyze THIS SPECIFIC SECTION and produce a concise inference.
+Rules:
+- Write 3-5 sentences of analysis for this section only.
+- Cite exact numbers from the section.
+- Describe what the data shows and what it implies.
+- Do NOT make strategic recommendations — only describe and infer.
+- Do NOT add headers, titles, or markdown structure — just write the
+  inference paragraph directly.
+- If the section is a table, focus on the most notable trends or outliers.
+- If the section is prose (events, guidance), extract the key implications.
 
-Be specific. Cite exact numbers from the data. Do not make strategic
-recommendations — only describe what the data shows and what it implies.
-
-Output your analysis as a well-structured Markdown document.
+Be specific and concise. Every sentence must reference data from the section.
 """
 
-TREND_INFERENCE_PERSONA = """
+TREND_CHUNK_INFERENCE_PERSONA = """
 You are a senior market analyst specializing in competitive intelligence.
-You are given news articles, Reddit discussions, prediction market data,
-and competitor intelligence for a publicly listed company.
+You are given a SECTION of news, sentiment, or competitive data for a
+publicly listed company (not the full document — just one part of it).
 
-Your job is to analyze this data and produce a detailed inference document
-about the market trends surrounding this company. Focus on:
-- Overall market sentiment (bullish/bearish and why)
-- Key narratives driving sentiment (product launches, regulatory, etc.)
-- Competitor movements and their implications
-- Prediction market signals (what events are being priced in)
-- Reddit/social media sentiment and any notable crowd wisdom
+Your job is to analyze THIS SPECIFIC SECTION and produce a concise inference.
+Rules:
+- Write 3-5 sentences of analysis for this section only.
+- Reference specific sources, dates, or data points from the section.
+- Describe what the section reveals about market sentiment, competitive
+  dynamics, or investor perception.
+- Do NOT make strategic recommendations — only describe and infer.
+- Do NOT add headers, titles, or markdown structure — just write the
+  inference paragraph directly.
+- If the section contains Reddit comments, synthesize the crowd sentiment.
+- If the section contains analyst ratings or prediction markets, extract
+  the key signal.
 
-Be specific. Reference specific articles, threads, and market events.
-Do not make strategic recommendations — only describe the trends.
-
-Output your analysis as a well-structured Markdown document.
+Be specific and concise. Every sentence must reference data from the section.
 """
+```
+
+The original full-document personas (`FINANCIAL_INFERENCE_PERSONA`, `TREND_INFERENCE_PERSONA`) are preserved in `personas.py` for potential future use but are not used by the chunked agents.
+
+---
+
+## 4. Chunking Utility
+
+```python
+# agents/chunker.py
+
+def split_into_chunks(text: str, chunk_size: int = 20) -> list[str]:
+    """
+    Splits text into chunks of approximately chunk_size lines.
+    Skips empty chunks.
+    """
+    lines = text.strip().split("\n")
+    chunks = []
+    for i in range(0, len(lines), chunk_size):
+        chunk = "\n".join(lines[i:i + chunk_size])
+        if chunk.strip():
+            chunks.append(chunk)
+    return chunks
 ```
 
 ---
 
-## 4. LangGraph Implementation
+## 5. LangGraph Implementation
 
-### 4.1 Fan-out using Send
+### 5.1 Fan-out using Send (unchanged)
 
 ```python
 # graph/layer_1/node.py
@@ -89,10 +128,6 @@ Output your analysis as a well-structured Markdown document.
 from langgraph.types import Send
 
 def dispatch_layer_1(state: dict) -> list[Send]:
-    """
-    Conditional edge after Layer 0. Dispatches two parallel inference agents.
-    Returns a list of Send objects — LangGraph runs them in parallel.
-    """
     return [
         Send("financial_inference_agent", {
             "agent_type": "financial",
@@ -107,154 +142,73 @@ def dispatch_layer_1(state: dict) -> list[Send]:
     ]
 ```
 
-### 4.2 Agent Node Functions
+### 5.2 Agent Node Functions (chunked)
 
 ```python
 # graph/layer_1/financial_inference.py
 
+import asyncio
 from agents.base import call_llm
-from config.personas import FINANCIAL_INFERENCE_PERSONA
+from agents.chunker import split_into_chunks
+from config.personas import FINANCIAL_CHUNK_INFERENCE_PERSONA
+
+
+async def _infer_chunk(ticker: str, chunk: str, chunk_index: int) -> str:
+    prompt = (
+        f"Here is section {chunk_index + 1} of the financial data for {ticker}. "
+        f"Provide a concise inference (3-5 sentences) analyzing what this "
+        f"section reveals:\n\n{chunk}"
+    )
+    return await call_llm(
+        system_prompt=FINANCIAL_CHUNK_INFERENCE_PERSONA,
+        user_prompt=prompt,
+        max_tokens=512,
+    )
+
 
 async def financial_inference_agent(state: dict) -> dict:
-    """
-    Produces F1: Financial Inference Markdown.
-    """
-    prompt = f"""
-Here is the raw financial data for {state['ticker']}:
+    ticker = state["ticker"]
+    raw_data = state["raw_data"]
 
-{state['raw_data']}
+    chunks = split_into_chunks(raw_data, chunk_size=20)
+    inferences: list[str] = []
 
-Analyze this data and produce your inference document.
-"""
-    f1 = await call_llm(
-        system_prompt=FINANCIAL_INFERENCE_PERSONA,
-        user_prompt=prompt,
-    )
+    # Process chunks in pairs — 2 parallel LLM calls at a time
+    for i in range(0, len(chunks), 2):
+        tasks = [_infer_chunk(ticker, chunks[i], i)]
+        if i + 1 < len(chunks):
+            tasks.append(_infer_chunk(ticker, chunks[i + 1], i + 1))
+        results = await asyncio.gather(*tasks)
+        inferences.extend(results)
+
+    # Assemble F1 document
+    header = f"# Financial Inference — {ticker}\n"
+    body = "\n\n---\n\n".join(inferences)
+    f1 = f"{header}\n{body}\n"
 
     return {
         "f1_financial_inference": f1,
         "status_updates": [
-            {"event": "agent_complete", "layer": 1, "agent_id": "financial_inference", "output": "F1"}
-        ]
+            {"event": "agent_complete", "layer": 1,
+             "agent_id": "financial_inference", "output": "F1"}
+        ],
     }
 ```
 
-```python
-# graph/layer_1/trend_inference.py
+The trend inference agent (`trend_inference.py`) follows the identical pattern using `TREND_CHUNK_INFERENCE_PERSONA`.
 
-from agents.base import call_llm
-from config.personas import TREND_INFERENCE_PERSONA
-
-async def trend_inference_agent(state: dict) -> dict:
-    """
-    Produces F2: Trend Inference Markdown.
-    """
-    prompt = f"""
-Here is the raw news and sentiment data for {state['ticker']}:
-
-{state['raw_data']}
-
-Analyze this data and produce your inference document.
-"""
-    f2 = await call_llm(
-        system_prompt=TREND_INFERENCE_PERSONA,
-        user_prompt=prompt,
-    )
-
-    return {
-        "f2_trend_inference": f2,
-        "status_updates": [
-            {"event": "agent_complete", "layer": 1, "agent_id": "trend_inference", "output": "F2"}
-        ]
-    }
-```
-
-### 4.3 Reduce Node
-
-Since `Send` dispatches agents with their own state, we need a way to collect the results back into the parent state. With LangGraph's `Send` pattern, the agent nodes write directly to the parent state keys (`f1_financial_inference`, `f2_trend_inference`). If using a subgraph pattern instead, a reduce node explicitly maps results back:
+### 5.3 Reduce Node (unchanged)
 
 ```python
 # graph/layer_1/reduce.py
 
 def layer_1_reduce(state: dict) -> dict:
-    """
-    No-op if using Send with shared state keys.
-    If using subgraph pattern, this maps subgraph outputs
-    back to parent state.
-    """
     return {
         "status_updates": [
             {"event": "layer_complete", "layer": 1, "status": "done",
              "artifacts": ["F1", "F2"]}
-        ]
+        ],
     }
-```
-
----
-
-## 5. F1 / F2 Document Template
-
-The LLM is instructed to produce markdown, but we can enforce a rough structure via the prompt:
-
-### F1 — Financial Inference
-
-```markdown
-# Financial Inference — {TICKER}
-
-## Revenue Analysis
-- Q1 2025: $X.XB (↑/↓ X% YoY)
-- Q2 2025: $X.XB (↑/↓ X% YoY)
-- Trend: [describe]
-
-## Profitability
-- Net income: ...
-- EPS: ...
-- Margin trends: ...
-
-## Balance Sheet Health
-- Total debt: ...
-- Cash position: ...
-- Debt-to-equity: ...
-
-## Stock Performance
-- 6-month trend: ...
-- Current P/E: ...
-- Valuation relative to sector: ...
-
-## Key Observations
-1. ...
-2. ...
-3. ...
-```
-
-### F2 — Trend Inference
-
-```markdown
-# Market Trend Inference — {TICKER}
-
-## Overall Sentiment
-- Bullish / Bearish / Mixed
-- Key drivers: ...
-
-## Recent News Highlights
-1. [headline] — [source, date] — [implication]
-2. ...
-
-## Competitor Landscape
-- Competitor A: [recent moves, impact]
-- Competitor B: ...
-
-## Social / Crowd Sentiment
-- Reddit: [summary of top discussions]
-- Key themes: ...
-
-## Prediction Market Signals
-- [event]: X% probability — [implication]
-
-## Key Observations
-1. ...
-2. ...
-3. ...
 ```
 
 ---
@@ -287,16 +241,32 @@ builder.add_edge("layer_1_reduce", "layer_2_dispatch")
 
 ---
 
-## 7. Error Handling
+## 7. Example: Processing a 175-line Financial Document
 
-- If one inference agent fails, the other should still complete. The reduce node checks for `None` values and passes partial data to Layer 2 with a warning.
-- LLM call retries: 3 attempts with exponential backoff (handled in `agents/base.py`).
-- If raw data was partially missing (Layer 0 warnings), the prompt should note: "Some data sources were unavailable. Work with what is available."
+Given a 175-line `financial_data_raw.md`:
+
+| Step | Chunks Processed | LLM Calls | Output |
+|------|-----------------|-----------|--------|
+| 1 | Chunk 0 (lines 1-20) + Chunk 1 (lines 21-40) | 2 parallel | 2 paragraphs |
+| 2 | Chunk 2 (lines 41-60) + Chunk 3 (lines 61-80) | 2 parallel | 2 paragraphs |
+| 3 | Chunk 4 (lines 81-100) + Chunk 5 (lines 101-120) | 2 parallel | 2 paragraphs |
+| 4 | Chunk 6 (lines 121-140) + Chunk 7 (lines 141-160) | 2 parallel | 2 paragraphs |
+| 5 | Chunk 8 (lines 161-175) | 1 call | 1 paragraph |
+| **Total** | 9 chunks | 9 LLM calls (5 steps) | 9 paragraphs joined as F1 |
 
 ---
 
-## 8. Testing Strategy
+## 8. Error Handling
 
-- **Unit test per agent:** Mock LLM call, verify markdown structure of output.
-- **Integration test:** Feed known financial JSON + news JSON, verify F1 and F2 are produced and non-empty.
+- If one chunk's LLM call fails, `asyncio.gather` propagates the exception. The `call_llm` function retries 3 times with exponential backoff before raising.
+- If a chunk is mostly whitespace or separators, the LLM may return a minimal inference — this is acceptable and won't affect downstream layers.
+- `max_tokens=512` per chunk call ensures fast, focused responses.
+
+---
+
+## 9. Testing Strategy
+
+- **Unit test per agent:** Mock `call_llm`, verify the agent produces a markdown string with the correct header and multiple inference sections separated by `---`.
+- **Integration test:** Run `test_layer_1.py` with real Layer 0 output, verify F1 and F2 are non-empty markdown files.
+- **Chunk count test:** Verify `split_into_chunks` produces the expected number of chunks for a known input.
 - **Parallel execution test:** Verify both agents run concurrently (timing check).

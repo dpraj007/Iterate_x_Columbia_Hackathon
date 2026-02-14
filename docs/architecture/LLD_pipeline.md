@@ -15,7 +15,7 @@ from langgraph.graph import StateGraph, START, END
 from models.state import PipelineState
 
 # Layer 0
-from graph.layer_0.node import layer_0_gather
+from graph.layer_0.node import layer_0_synthesize
 
 # Layer 1
 from graph.layer_1.node import dispatch_layer_1
@@ -47,7 +47,7 @@ def build_pipeline() -> StateGraph:
     builder = StateGraph(PipelineState)
 
     # ── NODES ──────────────────────────────────────────────────
-    builder.add_node("layer_0_gather", layer_0_gather)
+    builder.add_node("layer_0_gather", layer_0_synthesize)
     builder.add_node("financial_inference_agent", financial_inference_agent)
     builder.add_node("trend_inference_agent", trend_inference_agent)
     builder.add_node("layer_1_reduce", layer_1_reduce)
@@ -414,10 +414,9 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: list[str] = ["http://localhost:3000"]
 
-    # LLM
-    llm_provider: str = "openai"          # "openai" | "anthropic"
-    llm_model: str = "gpt-4o"
-    llm_api_key: str = ""
+    # LLM (Anthropic Claude)
+    anthropic_api_key: str = ""          # or set ANTHROPIC_API_KEY in env
+    llm_model: str = "claude-haiku-4-5"  # Haiku for prototype speed/cost
     llm_temperature: float = 0.7
     llm_max_retries: int = 3
 
@@ -425,14 +424,6 @@ class Settings(BaseSettings):
     blaxel_workspace: str = ""
     blaxel_api_key: str = ""
     blaxel_region: str = "us-pdx-1"
-
-    # Data sources
-    newsapi_key: str = ""
-    alpha_vantage_key: str = ""
-    reddit_client_id: str = ""
-    reddit_client_secret: str = ""
-    enable_reddit: bool = True
-    enable_polymarket: bool = True
 
     # Pipeline
     num_analyst_agents: int = 5
@@ -449,66 +440,59 @@ settings = Settings()
 
 ---
 
-## 9. Base Agent / LLM Client
+## 9. Base Agent / LLM Client (Anthropic SDK)
+
+All LLM calls use the **Anthropic Python SDK** directly (no LangChain wrappers).
 
 ```python
 # agents/llm.py
 
+from anthropic import AsyncAnthropic
 from config.settings import settings
 
-async def get_llm_client():
-    """
-    Returns the configured LLM client.
-    Supports OpenAI and Anthropic.
-    """
-    if settings.llm_provider == "openai":
-        from langchain_openai import ChatOpenAI
-        return ChatOpenAI(
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-            temperature=settings.llm_temperature,
-        )
-    elif settings.llm_provider == "anthropic":
-        from langchain_anthropic import ChatAnthropic
-        return ChatAnthropic(
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-            temperature=settings.llm_temperature,
-        )
-    else:
-        raise ValueError(f"Unknown LLM provider: {settings.llm_provider}")
+_client: AsyncAnthropic | None = None
+
+def get_anthropic_client() -> AsyncAnthropic:
+    """Returns a singleton AsyncAnthropic client."""
+    global _client
+    if _client is None:
+        _client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    return _client
 ```
 
 ```python
 # agents/base.py
 
-from langchain.messages import SystemMessage, HumanMessage
-from agents.llm import get_llm_client
-from config.settings import settings
 import asyncio
+from agents.llm import get_anthropic_client
+from config.settings import settings
 
 async def call_llm(
     system_prompt: str,
     user_prompt: str,
-    retries: int = None,
+    max_tokens: int = 4096,
+    temperature: float | None = None,
+    retries: int | None = None,
 ) -> str:
     """
-    Makes a single LLM call with system + user prompt.
-    Returns the text response.
-    Retries on failure with exponential backoff.
+    Makes a single LLM call via the Anthropic API.
+    system_prompt is passed as a top-level `system` parameter.
+    Returns the text response. Retries with exponential backoff.
     """
     retries = retries or settings.llm_max_retries
-    client = await get_llm_client()
-
-    messages = [
-        SystemMessage(content=system_prompt),
-        HumanMessage(content=user_prompt),
-    ]
+    temperature = temperature if temperature is not None else settings.llm_temperature
+    client = get_anthropic_client()
 
     for attempt in range(retries):
         try:
-            response = await client.ainvoke(messages)
-            return response.content
+            message = await client.messages.create(
+                model=settings.llm_model,
+                max_tokens=max_tokens,
+                temperature=temperature,
+                system=system_prompt,
+                messages=[{"role": "user", "content": user_prompt}],
+            )
+            return message.content[0].text
         except Exception as e:
             if attempt == retries - 1:
                 raise
@@ -526,7 +510,7 @@ async def call_llm(
 3. Frontend connects to SSE: GET /api/stream/{analysis_id}
 4. Backend runs LangGraph pipeline in background task
 5. Each node emits status_updates → SSE publishes to frontend
-6. Layer 0: scrape data → emit layer_complete
+6. Layer 0: synthesize data (2 parallel LLM calls) → emit layer_complete
 7. Layer 1: 2 parallel inference agents → emit agent_complete x2 → emit layer_complete
 8. Layer 2: 5 parallel analyst agents → emit agent_complete x5 → emit layer_complete
 9. Sandbox: 15 policies × 10 rounds → emit sandbox_round x150 → emit sandbox_scored x15

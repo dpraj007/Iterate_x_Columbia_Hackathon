@@ -1,8 +1,10 @@
-# Low-Level Design — Layer 0: Data Gathering
+# Low-Level Design — Layer 0: Synthetic Data Generation
 
 ## 1. Purpose
 
-Layer 0 collects raw data about the target company. It has **no LLM agents** — only scraper scripts and API calls. Its output feeds Layer 1.
+Layer 0 generates **synthetic financial and news data** for the target company using an LLM agent. It has **one LangGraph node** that makes **two parallel LLM calls** — one for financial data, one for news/sentiment data. Both outputs are Markdown strings that feed Layer 1.
+
+This is a prototype simplification. In production, Layer 0 would call real APIs (Yahoo Finance, NewsAPI, Reddit, etc.). For now, the LLM synthesizes realistic data following a fixed template.
 
 ---
 
@@ -11,186 +13,202 @@ Layer 0 collects raw data about the target company. It has **no LLM agents** —
 | | Description |
 |---|---|
 | **Input** | `company_ticker: str` (e.g., `"AAPL"`, `"TSLA"`) |
-| **Output 1** | `financial_data_raw: str` — raw financial data (CSV/JSON) |
-| **Output 2** | `news_data_raw: str` — raw news + sentiment data (JSON) |
+| **Output 1** | `financial_data_raw: str` — synthetic financial data (~2 pages, Markdown) |
+| **Output 2** | `news_data_raw: str` — synthetic news + sentiment data (~2 pages, Markdown) |
 
 ---
 
-## 3. Data Sources
+## 3. Agent Design
 
-### 3.1 Financial Data (`scrapers/financial.py`)
+### 3.1 Single Node, Two Parallel LLM Calls
 
-Collects numerical financial metrics. Possible free/freemium APIs:
+Layer 0 has exactly 1 LangGraph node (`layer_0_synthesize`) that internally makes 2 parallel calls via `asyncio.gather`:
 
-| Source | Data | Notes |
-|--------|------|-------|
-| Yahoo Finance (yfinance) | Quarterly earnings, revenue, balance sheet, stock price | Free, no key needed |
-| Alpha Vantage | Income statement, cash flow, earnings | Free tier: 25 calls/day |
-| Financial Modeling Prep | Financial ratios, company profile | Free tier available |
-| SEC EDGAR | 10-K, 10-Q filings | Free, public data |
+| Call | System Prompt | Output | Template |
+|------|--------------|--------|----------|
+| Financial Data | `DATA_SYNTHESIZER_FINANCIAL_PERSONA` | `financial_data_raw` (Markdown) | `FINANCIAL_DATA_TEMPLATE` |
+| News Data | `DATA_SYNTHESIZER_NEWS_PERSONA` | `news_data_raw` (Markdown) | `NEWS_DATA_TEMPLATE` |
 
-**Output format:** A structured JSON or CSV containing:
-- Quarterly revenue (last 4-8 quarters)
-- Net income / EPS
-- Balance sheet highlights (debt, cash, assets)
-- Stock price history (last 6 months)
-- Key ratios (P/E, P/B, debt-to-equity)
+Both calls use **Claude Haiku** (`claude-haiku-4-5`) via the Anthropic Python SDK.
 
-### 3.2 News & Sentiment Data (`scrapers/news.py`)
+### 3.2 System Prompts
 
-Collects qualitative market signals. Possible free/freemium APIs:
+```python
+# config/personas.py (Layer 0 personas)
 
-| Source | Data | Notes |
-|--------|------|-------|
-| NewsAPI | Headlines + articles about the company | Free tier: 100 req/day |
-| GNews | News articles | Free tier available |
-| Reddit API (PRAW) | Top posts/comments from r/stocks, r/wallstreetbets, r/investing | Free with app registration |
-| Polymarket API | Prediction market odds on company-related events | Free, public API |
-| Google News RSS | Headlines | Free, no key needed |
+DATA_SYNTHESIZER_FINANCIAL_PERSONA = """
+You are a financial data provider at a top-tier market intelligence firm.
+Your job is to produce a comprehensive, realistic financial data package
+for a publicly listed company in Markdown format.
 
-**Output format:** A structured JSON containing:
-- List of recent news articles: `{title, source, date, summary, url}`
-- Top Reddit threads/comments: `{subreddit, title, top_comments[], score, date}`
-- Polymarket events: `{question, yes_probability, volume, end_date}` (if relevant events exist)
-- Competitor news: same structure, for top 2-3 competitors
+Rules:
+- Generate synthetic but internally consistent data — numbers must tell
+  a coherent story (revenue trends, margin movements, balance sheet items
+  should all fit together logically).
+- Include conflicting signals — some metrics should look strong while
+  others raise concerns. Real companies are never unambiguously good or bad.
+- Follow the EXACT section structure and table formats from the example
+  provided in the user prompt. Do not add or remove sections.
+- Keep the output to approximately 2 pages of Markdown (tables + prose).
+- Include specific numbers, dates, names, and events — never be vague.
+- If the company is real, base the narrative loosely on its actual sector
+  and business model, but all specific numbers should be synthetic.
+- If the ticker is not recognized, invent a plausible company with a
+  clear business model and sector.
+
+Output ONLY the Markdown document. No preamble, no commentary, no wrapping.
+"""
+
+DATA_SYNTHESIZER_NEWS_PERSONA = """
+You are a market intelligence analyst at a premier research firm.
+Your job is to produce a comprehensive, realistic news and sentiment
+brief for a publicly listed company in Markdown format.
+
+Rules:
+- Generate synthetic but realistic news articles, Reddit discussions,
+  prediction market signals, competitor activity, and analyst ratings.
+- Include mixed sentiment — some bullish, some bearish, some neutral.
+  Real market discourse is never one-sided.
+- Follow the EXACT section structure and formatting from the example
+  provided in the user prompt. Do not add or remove sections.
+- Keep the output to approximately 2 pages of Markdown.
+- Include specific source names, dates, sentiment tags, upvote counts,
+  probabilities, and analyst targets — never be vague.
+- Reddit comments should feel authentic — mix of informed analysis,
+  speculation, and casual language.
+- If the company is real, base the narrative loosely on its actual sector
+  and competitive landscape, but all specific content should be synthetic.
+- If the ticker is not recognized, invent plausible competitors and
+  market dynamics.
+
+Output ONLY the Markdown document. No preamble, no commentary, no wrapping.
+"""
+```
 
 ---
 
-## 4. LangGraph Node Definition
+## 4. Template Injection
+
+Each LLM call includes a **few-shot example** in the user prompt. The examples are extracted from `EXAMPLE_DATA_FORMAT.md` and stored as Python string constants in `graph/layer_0/templates.py`:
+
+- `FINANCIAL_DATA_TEMPLATE` — a complete financial data package for a fictional company (NovaTech Inc., NVTK), including quarterly revenue, segment breakdowns, income statement, balance sheet, cash flow, stock prices, ratios, business metrics, management guidance, and corporate events.
+- `NEWS_DATA_TEMPLATE` — a complete news/sentiment brief for the same company, including news articles, Reddit threads, Polymarket signals, competitor activity, and analyst ratings.
+
+The user prompt instructs the LLM to follow the **exact same structure** but generate new data for the target ticker.
+
+---
+
+## 5. LangGraph Node Definition
 
 ```python
 # graph/layer_0/node.py
 
+import asyncio
 from models.state import PipelineState
-from graph.layer_0.scrapers.financial import fetch_financial_data
-from graph.layer_0.scrapers.news import fetch_news_data
+from agents.base import call_llm
+from config.personas import (
+    DATA_SYNTHESIZER_FINANCIAL_PERSONA,
+    DATA_SYNTHESIZER_NEWS_PERSONA,
+)
+from graph.layer_0.templates import FINANCIAL_DATA_TEMPLATE, NEWS_DATA_TEMPLATE
 
-async def layer_0_gather(state: PipelineState) -> dict:
-    """
-    Layer 0 node: Gathers raw financial and news data.
-    Runs scrapers sequentially (they hit different APIs, but we don't
-    want to overwhelm rate limits).
-    """
+
+async def layer_0_synthesize(state: PipelineState) -> dict:
     ticker = state["company_ticker"]
 
-    # Fetch financial data
-    financial_raw = await fetch_financial_data(ticker)
+    financial_prompt = (
+        f"Generate a synthetic financial data package for the company "
+        f"with ticker {ticker}.\n\n"
+        f"Here is an example for a different company (NovaTech Inc., NVTK). "
+        f"Follow the EXACT same structure, section headers, and table formats, "
+        f"but generate completely new data for {ticker}:\n\n"
+        f"{FINANCIAL_DATA_TEMPLATE}"
+    )
 
-    # Fetch news + sentiment data
-    news_raw = await fetch_news_data(ticker)
+    news_prompt = (
+        f"Generate a synthetic news and sentiment brief for the company "
+        f"with ticker {ticker}.\n\n"
+        f"Here is an example for a different company (NovaTech Inc., NVTK). "
+        f"Follow the EXACT same structure, section headers, and formatting, "
+        f"but generate completely new data for {ticker}:\n\n"
+        f"{NEWS_DATA_TEMPLATE}"
+    )
+
+    financial_raw, news_raw = await asyncio.gather(
+        call_llm(
+            system_prompt=DATA_SYNTHESIZER_FINANCIAL_PERSONA,
+            user_prompt=financial_prompt,
+        ),
+        call_llm(
+            system_prompt=DATA_SYNTHESIZER_NEWS_PERSONA,
+            user_prompt=news_prompt,
+        ),
+    )
 
     return {
         "financial_data_raw": financial_raw,
         "news_data_raw": news_raw,
         "status_updates": [
             {"event": "layer_complete", "layer": 0, "status": "done"}
-        ]
+        ],
     }
 ```
 
 ---
 
-## 5. Scraper Interface
+## 6. LLM Call Path
 
-Both scrapers follow the same pattern:
+All LLM calls go through the Anthropic Python SDK:
 
 ```python
-# graph/layer_0/scrapers/financial.py
+# agents/base.py → agents/llm.py
 
-import json
-from config.settings import settings
+from anthropic import AsyncAnthropic
 
-async def fetch_financial_data(ticker: str) -> str:
-    """
-    Fetches financial data for the given ticker.
-    Returns a JSON string containing structured financial metrics.
-    """
-    result = {
-        "ticker": ticker,
-        "quarterly_revenue": [],      # [{quarter, revenue, yoy_change}]
-        "income_statement": [],       # [{quarter, net_income, eps}]
-        "balance_sheet": {},          # {total_assets, total_debt, cash}
-        "stock_price": [],            # [{date, close, volume}]
-        "key_ratios": {},             # {pe_ratio, pb_ratio, debt_to_equity}
-    }
+# Singleton client
+client = AsyncAnthropic(api_key=settings.anthropic_api_key)
 
-    # --- yfinance ---
-    # import yfinance as yf
-    # stock = yf.Ticker(ticker)
-    # result["quarterly_revenue"] = _parse_revenue(stock.quarterly_financials)
-    # result["balance_sheet"] = _parse_balance(stock.balance_sheet)
-    # ...
-
-    return json.dumps(result, indent=2)
+# Each call
+message = await client.messages.create(
+    model="claude-haiku-4-5",
+    max_tokens=4096,
+    temperature=0.7,
+    system=system_prompt,          # top-level param, not a message
+    messages=[{"role": "user", "content": user_prompt}],
+)
+response_text = message.content[0].text
 ```
 
-```python
-# graph/layer_0/scrapers/news.py
+Key points:
+- `system` is a top-level parameter in the Anthropic API (not a message role)
+- `max_tokens` is required — defaults to 4096 for data synthesis
+- Retries with exponential backoff (1s, 2s, 4s) on failure
 
-import json
-from config.settings import settings
+---
 
-async def fetch_news_data(ticker: str) -> str:
-    """
-    Fetches news, Reddit threads, and Polymarket data for the given ticker.
-    Returns a JSON string containing structured news/sentiment data.
-    """
-    result = {
-        "ticker": ticker,
-        "news_articles": [],          # [{title, source, date, summary, url}]
-        "reddit_threads": [],         # [{subreddit, title, top_comments, score}]
-        "polymarket_events": [],      # [{question, yes_probability, volume}]
-        "competitor_news": [],        # [{competitor, articles: [...]}]
-    }
+## 7. File Structure
 
-    # --- NewsAPI ---
-    # response = await newsapi_client.get_everything(q=ticker, ...)
-    # result["news_articles"] = _parse_articles(response)
-
-    # --- Reddit (PRAW) ---
-    # subreddits = ["stocks", "wallstreetbets", "investing"]
-    # result["reddit_threads"] = await _fetch_reddit(ticker, subreddits)
-
-    # --- Polymarket ---
-    # result["polymarket_events"] = await _fetch_polymarket(ticker)
-
-    return json.dumps(result, indent=2)
+```
+backend/graph/layer_0/
+├── node.py                   # layer_0_synthesize — the LangGraph node
+├── templates.py              # FINANCIAL_DATA_TEMPLATE, NEWS_DATA_TEMPLATE
+├── EXAMPLE_DATA_FORMAT.md    # Documentation / reference for template format
+└── scrapers/
+    └── .gitkeep              # Reserved for future real-API scrapers
 ```
 
 ---
 
-## 6. Error Handling
+## 8. Error Handling
 
-- If a data source fails (API down, rate limit hit), **log the error and continue with partial data**. Layer 1 agents can still produce inferences from whatever data is available.
-- Each scraper returns a `result` dict. If a section fails, that section remains an empty list/dict.
-- A `warnings` field can be appended to the result to inform Layer 1 of missing data.
-
----
-
-## 7. Configuration
-
-```python
-# config/settings.py (relevant fields)
-
-class Settings(BaseSettings):
-    # Data source API keys
-    newsapi_key: str = ""
-    alpha_vantage_key: str = ""
-    reddit_client_id: str = ""
-    reddit_client_secret: str = ""
-
-    # Data source toggles
-    enable_reddit: bool = True
-    enable_polymarket: bool = True
-
-    class Config:
-        env_file = ".env"
-```
+- If one LLM call fails (API error, rate limit), `asyncio.gather` propagates the exception. The `call_llm` function retries 3 times with exponential backoff before raising.
+- If the LLM generates malformed output (wrong structure, missing sections), Layer 1 agents can still process it since they treat the data as opaque text. Quality degradation is graceful.
+- A future improvement could validate the LLM output against expected section headers before passing it downstream.
 
 ---
 
-## 8. Testing Strategy
+## 9. Testing Strategy
 
-- **Unit tests per scraper:** Mock API responses, verify parsed output structure.
-- **Integration test:** Run Layer 0 with a real ticker (e.g., `"AAPL"`), verify both outputs are non-empty JSON strings.
-- **Failure test:** Simulate API failure, verify partial data is returned with warnings.
+- **Unit test:** Mock `call_llm`, verify `layer_0_synthesize` returns a dict with `financial_data_raw`, `news_data_raw`, and `status_updates`.
+- **Integration test:** Run with a real API key and verify both outputs are non-empty Markdown strings containing expected section headers.
+- **Parallel execution test:** Verify both LLM calls run concurrently (timing check — should be ~1x, not ~2x, the time of a single call).
