@@ -13,10 +13,9 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: list[str] = ["http://localhost:3000"]
 
-    # --- LLM ---
-    llm_provider: str = "openai"            # "openai" | "anthropic"
-    llm_model: str = "gpt-4o"
-    llm_api_key: str = ""
+    # --- LLM (Anthropic Claude) ---
+    anthropic_api_key: str = ""          # or set ANTHROPIC_API_KEY in env
+    llm_model: str = "claude-haiku-4-5"  # Haiku for prototype speed/cost
     llm_temperature: float = 0.7
     llm_max_retries: int = 3
 
@@ -24,16 +23,6 @@ class Settings(BaseSettings):
     blaxel_workspace: str = ""
     blaxel_api_key: str = ""
     blaxel_region: str = "us-pdx-1"
-
-    # --- Data Source API Keys ---
-    newsapi_key: str = ""
-    alpha_vantage_key: str = ""
-    reddit_client_id: str = ""
-    reddit_client_secret: str = ""
-
-    # --- Feature Toggles ---
-    enable_reddit: bool = True
-    enable_polymarket: bool = True
 
     # --- Pipeline Config ---
     num_analyst_agents: int = 5

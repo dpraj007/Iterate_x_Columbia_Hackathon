@@ -7,15 +7,12 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "langgraph",
-    "langchain",
-    "langchain-openai",
-    "langchain-anthropic",
+    "anthropic",
     "blaxel",
     "pydantic",
     "pydantic-settings",
     "python-dotenv",
     "httpx",
-    "yfinance",
 ]
 
 [project.optional-dependencies]

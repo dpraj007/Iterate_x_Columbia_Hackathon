@@ -1,30 +1,24 @@
 """
-LLM client factory — returns configured LangChain chat model.
+LLM client factory — returns a singleton AsyncAnthropic client.
+
+Uses the Anthropic Python SDK directly (no LangChain wrappers).
+All agents call through agents/base.py → this module.
 
 See: docs/architecture/LLD_pipeline.md § 9
 """
 
+from anthropic import AsyncAnthropic
 from config.settings import settings
 
+_client: AsyncAnthropic | None = None
 
-async def get_llm_client():
+
+def get_anthropic_client() -> AsyncAnthropic:
     """
-    Returns the configured LLM client based on settings.
-    Supports OpenAI and Anthropic.
+    Returns a singleton AsyncAnthropic client.
+    Reuses the same HTTP connection pool across all LLM calls.
     """
-    if settings.llm_provider == "openai":
-        from langchain_openai import ChatOpenAI
-        return ChatOpenAI(
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-            temperature=settings.llm_temperature,
-        )
-    elif settings.llm_provider == "anthropic":
-        from langchain_anthropic import ChatAnthropic
-        return ChatAnthropic(
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-            temperature=settings.llm_temperature,
-        )
-    else:
-        raise ValueError(f"Unknown LLM provider: {settings.llm_provider}")
+    global _client
+    if _client is None:
+        _client = AsyncAnthropic(api_key=settings.anthropic_api_key)
+    return _client

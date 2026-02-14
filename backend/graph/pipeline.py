@@ -14,7 +14,7 @@ from langgraph.graph import StateGraph, START, END
 from models.state import PipelineState
 
 # Layer 0
-from graph.layer_0.node import layer_0_gather
+from graph.layer_0.node import layer_0_synthesize
 
 # Layer 1
 from graph.layer_1.node import dispatch_layer_1
@@ -39,7 +39,7 @@ def build_pipeline() -> StateGraph:
     builder = StateGraph(PipelineState)
 
     # ── NODES ──────────────────────────────────────────
-    builder.add_node("layer_0_gather", layer_0_gather)
+    builder.add_node("layer_0_gather", layer_0_synthesize)
     builder.add_node("financial_inference_agent", financial_inference_agent)
     builder.add_node("trend_inference_agent", trend_inference_agent)
     builder.add_node("layer_1_reduce", layer_1_reduce)
