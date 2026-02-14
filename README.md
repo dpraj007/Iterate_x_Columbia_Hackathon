@@ -14,7 +14,7 @@ An AI-powered strategic consulting engine that **generates**, **debates**, and *
 4. **Stress-tests** each move through adversarial debate
 5. **Scores** and ranks everything with full transparency
 
-The output: a ranked list of strategic recommendations backed by multi-round negotiations between a veteran Critic and three Decision Makers — like a board meeting, automated.
+**The output: a ranked list of strategic recommendations backed by multi-round negotiations between a veteran Critic and three Decision Makers — like a board meeting, automated.**
 
 ---
 
@@ -33,28 +33,6 @@ The output: a ranked list of strategic recommendations backed by multi-round neg
 | **Ranking** | Aggregated scores (Impact, Feasibility, Risk-Adjusted Return, Strategic Alignment) | Top 3 recommended + remaining 12 |
 
 Each move is scored out of **120** (3 DMs × 4 metrics × 10 points). Every negotiation is logged and persisted for full auditability.
-
----
-
-## Quick Start
-
-### Backend
-
-```bash
-cd backend
-cp .env.example .env   # Add your ANTHROPIC_API_KEY
-python test_pipeline.py
-```
-
-Output appears in `backend/output/pipeline/<TICKER>/` — raw data, inferences, moves, sandbox logs, and `final_rankings.md`.
-
-### Frontend (when wired)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
 
 ---
 
