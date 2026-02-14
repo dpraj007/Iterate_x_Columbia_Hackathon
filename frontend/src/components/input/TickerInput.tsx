@@ -10,7 +10,7 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, Search } from "lucide-react";
 import { startAnalysis } from "@/lib/api";
 
 export function TickerInput() {
@@ -21,38 +21,19 @@ export function TickerInput() {
 
   const isValid = /^[A-Za-z]{1,5}$/.test(ticker);
 
-  console.log('[TickerInput] Render', { ticker, isValid, loading, error });
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    console.log('[TickerInput] Form submitted', { ticker, isValid, loading });
-
-    if (!isValid || loading) {
-      console.warn('[TickerInput] Submit blocked', { isValid, loading });
-      return;
-    }
+    if (!isValid || loading) return;
 
     setError("");
     setLoading(true);
-    console.log('[TickerInput] Starting analysis...');
 
     try {
       const data = await startAnalysis(ticker.toUpperCase());
-      console.log('[TickerInput] Analysis started', { data });
-
-      // Store the analysis_id so the dashboard page can use it
       const storageKey = `analysis_${ticker.toUpperCase()}`;
       sessionStorage.setItem(storageKey, data.analysis_id);
-      console.log('[TickerInput] Stored in sessionStorage', {
-        key: storageKey,
-        value: data.analysis_id
-      });
-
-      const targetUrl = `/analysis/${ticker.toUpperCase()}`;
-      console.log('[TickerInput] Navigating to', targetUrl);
-      router.push(targetUrl);
+      router.push(`/analysis/${ticker.toUpperCase()}`);
     } catch (err) {
-      console.error('[TickerInput] Analysis failed', err);
       const errorMessage = err instanceof Error ? err.message : "Failed to start analysis";
       setError(errorMessage);
       setLoading(false);
@@ -61,32 +42,32 @@ export function TickerInput() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col items-center gap-4">
-      <div className="flex gap-3">
-        <div className="relative">
-          <input
-            type="text"
-            value={ticker}
-            onChange={(e) => {
-              setTicker(e.target.value.toUpperCase());
-              setError("");
-            }}
-            placeholder="AAPL"
-            maxLength={5}
-            className="w-40 px-5 py-3.5 rounded-xl bg-zinc-900/80 border border-zinc-700/50 text-white text-center text-lg font-medium tracking-widest placeholder-zinc-600 focus:outline-none focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/20 transition-all duration-300"
-            disabled={loading}
-          />
-          {ticker && !isValid && (
-            <p className="absolute -bottom-5 left-0 right-0 text-center text-xs text-red-400">
-              1–5 letters only
-            </p>
-          )}
+      <div className="relative flex items-center gap-0 rounded-2xl border border-zinc-700/50 bg-zinc-900/60 backdrop-blur-xl shadow-2xl shadow-black/30 p-1.5 focus-within:border-cyan-500/40 focus-within:shadow-cyan-500/5 transition-all duration-300">
+        {/* Search icon */}
+        <div className="pl-3 pr-1">
+          <Search className="w-4 h-4 text-zinc-600" />
         </div>
 
+        {/* Input */}
+        <input
+          type="text"
+          value={ticker}
+          onChange={(e) => {
+            setTicker(e.target.value.toUpperCase());
+            setError("");
+          }}
+          placeholder="AAPL"
+          maxLength={5}
+          className="w-36 px-3 py-3 bg-transparent text-white text-center text-lg font-semibold tracking-[0.2em] placeholder-zinc-600 focus:outline-none"
+          disabled={loading}
+        />
+
+        {/* Button */}
         <motion.button
           type="submit"
           disabled={!isValid || loading}
-          className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-cyan-500 text-white font-medium flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed hover:from-cyan-500 hover:to-cyan-400 transition-all duration-300"
-          whileHover={isValid && !loading ? { scale: 1.03 } : {}}
+          className="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-cyan-500 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed hover:from-cyan-500 hover:to-cyan-400 transition-all duration-300 shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/30"
+          whileHover={isValid && !loading ? { scale: 1.02 } : {}}
           whileTap={isValid && !loading ? { scale: 0.97 } : {}}
         >
           {loading ? (
@@ -103,6 +84,18 @@ export function TickerInput() {
         </motion.button>
       </div>
 
+      {/* Validation error */}
+      {ticker && !isValid && (
+        <motion.p
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-xs text-red-400"
+        >
+          1–5 letters only
+        </motion.p>
+      )}
+
+      {/* API error */}
       {error && (
         <motion.p
           initial={{ opacity: 0, y: -4 }}
