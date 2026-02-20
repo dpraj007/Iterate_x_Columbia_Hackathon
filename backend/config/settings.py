@@ -27,8 +27,9 @@ class Settings(BaseSettings):
 
     # --- Pipeline Config ---
     num_analyst_agents: int = 5
-    num_negotiation_rounds: int = 10
+    num_negotiation_rounds: int = 3
     num_decision_makers: int = 3
+    sandbox_concurrency: int = 3
     top_k_recommendations: int = 3
 
     class Config:

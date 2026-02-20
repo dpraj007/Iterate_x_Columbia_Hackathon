@@ -247,6 +247,9 @@ Output format (for each move):
 ### Potential Downsides
 [What could go wrong and mitigation strategies]
 ---
+
+IMPORTANT: Start your response IMMEDIATELY with the first --- delimiter.
+Do NOT include any introduction, preamble, or summary before the first move.
 """
 
 
@@ -362,7 +365,7 @@ DECISION_MAKER_PERSONAS = [
 SCORING_METRICS = ["impact", "feasibility", "risk_adjusted_return", "strategic_alignment"]
 
 SCORING_PROMPT = """
-You have just completed 10 rounds of negotiation about this business move:
+You have just completed a multi-round boardroom negotiation about this business move:
 
 {move_content}
 

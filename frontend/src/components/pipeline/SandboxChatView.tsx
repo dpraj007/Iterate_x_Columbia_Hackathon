@@ -3,7 +3,7 @@
  *
  * Displays a single shared conversation: Critic vs Decision Makers.
  * Critic messages appear on the left, DM messages on the right.
- * DMs rotate round-robin (D1 → D2 → D3 → D1 → …).
+ * All 3 DMs respond in parallel each round (boardroom model).
  * Auto-scrolls as new messages arrive via SSE.
  */
 
@@ -39,23 +39,50 @@ const DM_NAMES: Record<string, string> = {
 
 interface SandboxChatViewProps {
   events: SSEEvent[];
+  selectedMoveId?: string | null;
+  onSelectMove?: (moveId: string) => void;
 }
 
-export function SandboxChatView({ events }: SandboxChatViewProps) {
+export function SandboxChatView({ events, selectedMoveId, onSelectMove }: SandboxChatViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const hasExternalControl = selectedMoveId !== undefined && onSelectMove !== undefined;
 
-  // Extract all chat messages from sandbox_round events
-  const allMessages = useMemo(() => {
-    const msgs: ChatMessage[] = [];
-    for (const event of events) {
-      if (event.event === "sandbox_round" && event.messages) {
-        for (const msg of event.messages as ChatMessage[]) {
-          msgs.push(msg);
-        }
+  // Current move (last one with sandbox_round events)
+  const currentMove = useMemo(() => {
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i].event === "sandbox_round" && events[i].move) {
+        return events[i].move as string;
       }
     }
-    return msgs;
+    return null;
   }, [events]);
+
+  const [internalSelected, setInternalSelected] = useState<string | null>(null);
+  const [userPickedMove, setUserPickedMove] = useState(false);
+
+  // Auto-follow latest move when no user/external selection
+  useEffect(() => {
+    if (hasExternalControl) {
+      if (!selectedMoveId && currentMove) {
+        onSelectMove(currentMove);
+      }
+    } else if (!userPickedMove && currentMove) {
+      setInternalSelected(currentMove);
+    }
+  }, [currentMove, userPickedMove, hasExternalControl, selectedMoveId, onSelectMove]);
+
+  const activeMove = hasExternalControl
+    ? (selectedMoveId || currentMove)
+    : (internalSelected || currentMove);
+
+  const handlePickMove = (moveId: string) => {
+    if (hasExternalControl) {
+      onSelectMove(moveId);
+    } else {
+      setInternalSelected(moveId);
+      setUserPickedMove(true);
+    }
+  };
 
   // Derive move IDs from events
   const moveIds = useMemo(() => {
@@ -68,41 +95,20 @@ export function SandboxChatView({ events }: SandboxChatViewProps) {
     return Array.from(ids);
   }, [events]);
 
-  // Current move (last one with sandbox_round events)
-  const currentMove = useMemo(() => {
-    for (let i = events.length - 1; i >= 0; i--) {
-      if (events[i].event === "sandbox_round" && events[i].move) {
-        return events[i].move as string;
-      }
-    }
-    return null;
-  }, [events]);
-
-  const [selectedMove, setSelectedMove] = useState<string | null>(null);
-  const [userPickedMove, setUserPickedMove] = useState(false);
-
-  // Auto-follow latest move unless user picked one
-  useEffect(() => {
-    if (!userPickedMove && currentMove) {
-      setSelectedMove(currentMove);
-    }
-  }, [currentMove, userPickedMove]);
-
-  // Filter messages for the selected move
+  // Filter messages for the active move
   const filteredMessages = useMemo(() => {
-    const moveFilter = selectedMove || currentMove;
     const msgs: ChatMessage[] = [];
     for (const event of events) {
       if (event.event === "sandbox_round" && event.messages) {
         const eventMove = event.move as string;
-        if (moveFilter && eventMove !== moveFilter) continue;
+        if (activeMove && eventMove !== activeMove) continue;
         for (const msg of event.messages as ChatMessage[]) {
           msgs.push(msg);
         }
       }
     }
     return msgs;
-  }, [events, selectedMove, currentMove]);
+  }, [events, activeMove]);
 
   // Count scored moves
   const scoredMoves = useMemo(() => {
@@ -129,19 +135,19 @@ export function SandboxChatView({ events }: SandboxChatViewProps) {
 
   return (
     <div className="flex flex-col h-full gap-4">
-      {/* Move selector (if multiple moves) */}
-      {moveIds.length > 0 && (
+      {/* Move selector (if multiple moves and no external leaderboard) */}
+      {!hasExternalControl && moveIds.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-mono text-white/40 uppercase tracking-wider mr-1">
             Move:
           </span>
           {moveIds.map((mid) => {
-            const isActive = (selectedMove || currentMove) === mid;
+            const isActive = activeMove === mid;
             const score = scoredMoves[mid];
             return (
               <button
                 key={mid}
-                onClick={() => { setSelectedMove(mid); setUserPickedMove(true); }}
+                onClick={() => handlePickMove(mid)}
                 className={cn(
                   "px-3 py-1 rounded-lg text-xs font-mono transition-all duration-200",
                   isActive
@@ -169,9 +175,9 @@ export function SandboxChatView({ events }: SandboxChatViewProps) {
               : "Waiting for negotiation to start..."}
           </span>
         </div>
-        {selectedMove && scoredMoves[selectedMove] !== undefined && (
+        {activeMove && scoredMoves[activeMove] !== undefined && (
           <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-            Final: {scoredMoves[selectedMove]}/120
+            Final: {scoredMoves[activeMove]}/120
           </span>
         )}
       </div>

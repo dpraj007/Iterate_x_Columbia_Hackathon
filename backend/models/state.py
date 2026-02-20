@@ -80,14 +80,14 @@ class SandboxState(TypedDict):
     """State for the sandbox subgraph (one policy negotiation).
 
     Uses a single shared conversation log.  Each round has exactly
-    1 Critic message + 1 DM message (DMs rotate round-robin).
+    1 Critic message + 3 DM messages (all DMs respond in parallel).
     """
 
     # Input
     move_document: dict
     ticker: str
 
-    # Single shared conversation log (Critic + rotating DMs)
+    # Single shared conversation log (Critic + all 3 DMs per round)
     conversation: list[ConversationEntry]
 
     # Round tracking

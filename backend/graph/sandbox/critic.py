@@ -3,7 +3,7 @@ Critic agent logic — one message per round on the shared conversation.
 
 Each round the critic reads the full shared conversation and produces
 a single response.  Round 1 is the opening critique; rounds 2+ respond
-to whichever DM spoke last.
+to all three DMs' rebuttals from the previous round.
 
 See: docs/architecture/LLD_sandbox.md § 5.1
 """
@@ -23,7 +23,7 @@ async def critic_respond(state: SandboxState) -> dict:
     Produce ONE critic message for this round.
 
     Round 1: opening critique of the move document.
-    Round 2+: respond to the latest DM rebuttal in the shared conversation.
+    Round 2+: respond to all three DMs' rebuttals from the previous round.
     """
     move = state["move_document"]
     move_id = move.get("move_id", "?")
@@ -46,19 +46,19 @@ question the evidence, and identify risks.
 Be concise — focus on your top 3 counterpoints in 2-3 paragraphs.
 """
     else:
-        # Respond to the latest DM rebuttal
         transcript = format_transcript(conversation)
         prompt = f"""
-You are in round {round_num} of negotiation about this move for {state['ticker']}:
+You are in round {round_num} of a boardroom negotiation about this move for {state['ticker']}:
 
 {move['content']}
 
 The full conversation so far:
 {transcript}
 
-Respond to the latest decision maker's rebuttal. If they made good points,
-acknowledge them. If they dodged your concerns, press harder. Raise new
-counterpoints if you see additional weaknesses.
+All three decision makers responded in the previous round. Address the
+strongest points raised by each of them. If a DM made a compelling argument,
+acknowledge it. If any DM dodged your concerns, press harder on that point.
+Raise new counterpoints if you see additional weaknesses.
 
 Be concise — respond in 2-3 focused paragraphs. Do not repeat prior points.
 """

@@ -56,7 +56,12 @@ def _parse_three_moves(response: str, persona: dict, ticker: str) -> list[dict]:
 
     sections = _split_into_sections(response)
 
-    for i, (section, risk) in enumerate(zip(sections[:3], risk_levels)):
+    for i, risk in enumerate(risk_levels):
+        section = _find_section_for_risk(sections, risk)
+        if section is None and i < len(sections):
+            section = sections[i]
+        if section is None:
+            section = ""
         move_id = f"m{_get_global_move_index(persona['id'], i)}"
         moves.append({
             "move_id": move_id,
@@ -71,6 +76,15 @@ def _parse_three_moves(response: str, persona: dict, ticker: str) -> list[dict]:
     return moves
 
 
+def _find_section_for_risk(sections: list[str], risk: str) -> str | None:
+    """Finds the section matching a given risk level by its header."""
+    pattern = re.compile(rf'{risk}[\-\s]*risk\s+move', re.IGNORECASE)
+    for section in sections:
+        if pattern.search(section):
+            return section
+    return None
+
+
 def _get_global_move_index(agent_id: str, local_index: int) -> int:
     """Maps (agent_id, local_index) → global move number (1-15)."""
     agent_num = int(agent_id.split("_")[1])
@@ -78,9 +92,9 @@ def _get_global_move_index(agent_id: str, local_index: int) -> int:
 
 
 def _split_into_sections(response: str) -> list[str]:
-    """Splits LLM response into sections by --- delimiters."""
+    """Splits LLM response into sections by --- delimiters, skipping any preamble."""
     sections = re.split(r'\n---\n', response)
-    return [s for s in sections if s.strip()]
+    return [s for s in sections if s.strip() and re.search(r'Move:\s*.+', s)]
 
 
 def _extract_title(section: str) -> str:

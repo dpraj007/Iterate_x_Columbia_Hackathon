@@ -136,6 +136,15 @@ export function useLayerStatus(events: SSEEvent[]): LayerState[] {
           break;
         }
 
+        case "sandbox_move_start": {
+          const startLayer = layers.find((l) => l.id === "layer3");
+          if (startLayer) {
+            startLayer.status = "running";
+            startLayer.progress = Math.min(95, startLayer.progress + 1);
+          }
+          break;
+        }
+
         case "sandbox_round": {
           // A negotiation round completed for a move — update layer3 progress
           const sandboxLayer = layers.find((l) => l.id === "layer3");

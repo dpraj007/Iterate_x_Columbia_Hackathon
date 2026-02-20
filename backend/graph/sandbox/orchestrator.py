@@ -1,9 +1,9 @@
 """
-Sandbox orchestrator — iterates over moves, invokes subgraph per move.
+Sandbox orchestrator — runs move negotiations concurrently.
 
-Uses astream() instead of ainvoke() so that each subgraph node's
-status_updates are published to SSE *immediately* (real-time),
-rather than being batched until the entire orchestrator finishes.
+Uses astream() per subgraph so that each node's status_updates are
+published to SSE in real-time.  Up to ``settings.sandbox_concurrency``
+negotiations run in parallel (controlled by asyncio.Semaphore).
 
 When use_blaxel=True, each negotiation runs inside an isolated Blaxel
 sandbox.  When use_blaxel=False (default / local dev), the subgraph
@@ -12,6 +12,7 @@ runs directly in-process — no Blaxel dependency required.
 See: docs/architecture/LLD_sandbox.md § 8
 """
 
+import asyncio
 import logging
 import time
 from typing import Callable, Awaitable, Optional
@@ -21,13 +22,9 @@ from config.settings import settings
 
 log = logging.getLogger("sandbox")
 
-# Moves with fewer than this many lines of content are blank stubs
-# and get auto-skipped to avoid wasting LLM calls.
 MIN_MOVE_CONTENT_LINES = 10
 
 # ── Real-time SSE callback ─────────────────────────────────────
-# Set by _run_pipeline before invoking the LangGraph pipeline.
-# The orchestrator calls this to publish events immediately.
 _sse_publish: Optional[Callable[[dict], Awaitable[None]]] = None
 
 
@@ -61,67 +58,60 @@ def _deduplicate_moves(moves: list[dict]) -> list[dict]:
     return unique
 
 
-async def sandbox_orchestrator(state: PipelineState) -> dict:
+async def _negotiate_move(
+    sem: asyncio.Semaphore,
+    move: dict,
+    idx: int,
+    total_moves: int,
+    ticker: str,
+) -> dict:
     """
-    Iterates over all move suggestions sequentially.
-    For each move, streams the sandbox subgraph so that SSE events
-    (sandbox_round, sandbox_scored, etc.) are published in real-time.
-    Collects scores and conversation logs.
-
-    Moves with insufficient content are auto-skipped with score 0.
-    Blaxel is used only when settings.use_blaxel is True.
+    Run a single move negotiation, gated by the semaphore.
+    Returns a dict with keys: score, log, status_updates.
     """
-    raw_moves = state["move_suggestions"]
+    move_id = move["move_id"]
 
-    # Deduplicate (the add reducer can cause duplicates during fan-out)
-    moves = _deduplicate_moves(raw_moves)
-    total_moves = len(moves)
-
-    log.info("Sandbox Orchestrator START: %d unique moves (from %d raw, %d duplicates removed)",
-             total_moves, len(raw_moves), len(raw_moves) - total_moves)
-    log.info("Rounds per move: %d, Decision makers: %d",
-             settings.num_negotiation_rounds, settings.num_decision_makers)
-
-    all_scores = []
-    all_logs = []
-    all_status_updates = []
-    orchestrator_start = time.time()
-
-    # Publish layer_start immediately
-    layer_start_event = {"event": "layer_start", "layer": 3}
-    await _publish(layer_start_event)
-    all_status_updates.append(layer_start_event)
-
-    for idx, move in enumerate(moves, 1):
-        move_id = move["move_id"]
-
-        # ── Content validation: skip blank stubs ─────────────
-        if not _is_move_substantive(move):
-            content_lines = len(move.get("content", "").strip().split("\n"))
-            log.info("(%d/%d) %s: SKIP (blank stub, %d lines < %d min)",
-                     idx, total_moves, move_id, content_lines, MIN_MOVE_CONTENT_LINES)
-            all_scores.append({
+    # ── Content validation: skip blank stubs (no semaphore needed) ──
+    if not _is_move_substantive(move):
+        content_lines = len(move.get("content", "").strip().split("\n"))
+        log.info("(%d/%d) %s: SKIP (blank stub, %d lines < %d min)",
+                 idx, total_moves, move_id, content_lines, MIN_MOVE_CONTENT_LINES)
+        skip_event = {
+            "event": "sandbox_skipped", "move": move_id,
+            "reason": "blank_stub",
+        }
+        await _publish(skip_event)
+        return {
+            "score": {
                 "move_id": move_id,
                 "total_score": 0,
                 "scores_by_agent": {},
                 "skipped": True,
-                "reason": "Move content insufficient for evaluation "
+                "reason": f"Move content insufficient for evaluation "
                           f"(< {MIN_MOVE_CONTENT_LINES} lines)",
-            })
-            skip_event = {
-                "event": "sandbox_skipped", "move": move_id,
-                "reason": "blank_stub",
-            }
-            await _publish(skip_event)
-            all_status_updates.append(skip_event)
-            continue
+            },
+            "log": None,
+            "status_updates": [skip_event],
+        }
 
-        # ── Log start ─────────────────────────────────────────
+    async with sem:
         title = move.get("title", "Untitled")[:50]
         content_len = len(move.get("content", ""))
         log.info("(%d/%d) %s: Negotiating — \"%s\" (%d chars)",
                  idx, total_moves, move_id, title, content_len)
         move_start = time.time()
+
+        start_event = {
+            "event": "sandbox_move_start",
+            "move": move_id,
+            "title": move.get("title", "Untitled"),
+            "risk_level": move.get("risk_level", "unknown"),
+            "persona": move.get("persona", ""),
+            "total_moves": total_moves,
+            "max_rounds": settings.num_negotiation_rounds,
+        }
+        await _publish(start_event)
+        status_updates_pre: list[dict] = [start_event]
 
         # ── Optional Blaxel sandbox creation ─────────────────
         sandbox = None
@@ -131,14 +121,12 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
                 cleanup_sandbox,
             )
             sandbox = await create_negotiation_sandbox(
-                ticker=state["company_ticker"],
-                move_id=move_id,
+                ticker=ticker, move_id=move_id,
             )
 
-        # ── Prepare subgraph input (fresh state per move) ────
         subgraph_input: SandboxState = {
             "move_document": move,
-            "ticker": state["company_ticker"],
+            "ticker": ticker,
             "conversation": [],
             "current_round": 0,
             "max_rounds": settings.num_negotiation_rounds,
@@ -147,14 +135,14 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
             "status_updates": [],
         }
 
+        status_updates: list[dict] = list(status_updates_pre)
+
         try:
-            # ── Stream sandbox subgraph for real-time SSE ────────
             result = {}
             async for event in sandbox_subgraph.astream(
                 subgraph_input, stream_mode="updates"
             ):
                 for node_name, node_output in event.items():
-                    # Merge into result
                     for key, value in node_output.items():
                         if key == "status_updates":
                             result.setdefault("status_updates", [])
@@ -166,58 +154,95 @@ async def sandbox_orchestrator(state: PipelineState) -> dict:
                         else:
                             result[key] = value
 
-                    # Publish status_updates to SSE IMMEDIATELY
                     for update in node_output.get("status_updates", []):
                         await _publish(update)
-                        all_status_updates.append(update)
+                        status_updates.append(update)
 
-            # ── Log result ────────────────────────────────────────
             score = result.get("total_score", 0)
             elapsed = time.time() - move_start
             log.info("(%d/%d) %s: SCORED %d/120 (%.1fs)",
                      idx, total_moves, move_id, score, elapsed)
 
-            # ── Collect results ──────────────────────────────────
-            all_scores.append({
-                "move_id": move_id,
-                "total_score": result.get("total_score", 0),
-                "scores_by_agent": result.get("scores", {}),
-            })
-
-            all_logs.append({
-                "move_id": move_id,
-                "conversation": result.get("conversation", []),
-            })
+            return {
+                "score": {
+                    "move_id": move_id,
+                    "total_score": result.get("total_score", 0),
+                    "scores_by_agent": result.get("scores", {}),
+                },
+                "log": {
+                    "move_id": move_id,
+                    "conversation": result.get("conversation", []),
+                },
+                "status_updates": status_updates,
+            }
 
         except Exception as e:
             elapsed = time.time() - move_start
             log.error("(%d/%d) %s: FAILED after %.1fs: %s",
                       idx, total_moves, move_id, elapsed, e, exc_info=True)
-            all_scores.append({
-                "move_id": move_id,
-                "total_score": 0,
-                "scores_by_agent": {},
-                "skipped": True,
-                "reason": f"Sandbox error: {e}",
-            })
             error_event = {
                 "event": "sandbox_skipped", "move": move_id,
                 "reason": f"error: {e}",
             }
             await _publish(error_event)
-            all_status_updates.append(error_event)
+            status_updates.append(error_event)
+            return {
+                "score": {
+                    "move_id": move_id,
+                    "total_score": 0,
+                    "scores_by_agent": {},
+                    "skipped": True,
+                    "reason": f"Sandbox error: {e}",
+                },
+                "log": None,
+                "status_updates": status_updates,
+            }
 
-        # ── Optional Blaxel cleanup ──────────────────────────
-        if sandbox is not None:
-            from sandbox.blaxel_manager import cleanup_sandbox
-            await cleanup_sandbox(sandbox)
+        finally:
+            if sandbox is not None:
+                from sandbox.blaxel_manager import cleanup_sandbox
+                await cleanup_sandbox(sandbox)
+
+
+async def sandbox_orchestrator(state: PipelineState) -> dict:
+    """
+    Negotiates all move suggestions concurrently (up to
+    settings.sandbox_concurrency at a time).  SSE events stream
+    in real-time as each subgraph node completes.
+    """
+    raw_moves = state["move_suggestions"]
+    moves = _deduplicate_moves(raw_moves)
+    total_moves = len(moves)
+
+    log.info("Sandbox Orchestrator START: %d unique moves (from %d raw, %d duplicates removed)",
+             total_moves, len(raw_moves), len(raw_moves) - total_moves)
+    log.info("Rounds per move: %d, Decision makers: %d, Concurrency: %d",
+             settings.num_negotiation_rounds, settings.num_decision_makers,
+             settings.sandbox_concurrency)
+
+    orchestrator_start = time.time()
+
+    layer_start_event = {"event": "layer_start", "layer": 3}
+    await _publish(layer_start_event)
+
+    sem = asyncio.Semaphore(settings.sandbox_concurrency)
+
+    results = await asyncio.gather(*[
+        _negotiate_move(sem, move, idx, total_moves, state["company_ticker"])
+        for idx, move in enumerate(moves, 1)
+    ])
+
+    all_scores = [r["score"] for r in results]
+    all_logs = [r["log"] for r in results if r["log"] is not None]
+    all_status_updates = [layer_start_event]
+    for r in results:
+        all_status_updates.extend(r["status_updates"])
 
     total_elapsed = time.time() - orchestrator_start
     scored_count = sum(1 for s in all_scores if not s.get("skipped"))
     log.info("Sandbox Orchestrator DONE: %d scored, %d skipped, %.1fs total",
              scored_count, total_moves - scored_count, total_elapsed)
 
-    # Publish layer_complete immediately
     layer_complete_event = {
         "event": "layer_complete", "layer": 3, "status": "done",
         "total_policies_scored": len(all_scores),

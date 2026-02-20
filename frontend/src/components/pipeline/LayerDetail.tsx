@@ -10,6 +10,7 @@
 
 "use client";
 
+import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { X, Cpu, FileText, MessageSquare } from "lucide-react";
 import { type LayerState } from "@/hooks/useLayerStatus";
@@ -17,6 +18,7 @@ import { type SSEEvent } from "@/hooks/useSSE";
 import { AgentNode } from "./AgentNode";
 import { DocumentViewer } from "./DocumentViewer";
 import { SandboxChatView } from "./SandboxChatView";
+import { SandboxLeaderboard } from "./SandboxLeaderboard";
 import { cn } from "@/lib/utils";
 
 interface LayerDetailProps {
@@ -27,6 +29,12 @@ interface LayerDetailProps {
 
 export function LayerDetail({ layer, onClose, events }: LayerDetailProps) {
   const isSandbox = layer.id === "layer3";
+
+  const [selectedMoveId, setSelectedMoveId] = useState<string | null>(null);
+
+  const handleSelectMove = useCallback((moveId: string) => {
+    setSelectedMoveId(moveId);
+  }, []);
 
   return (
     <motion.div
@@ -77,8 +85,23 @@ export function LayerDetail({ layer, onClose, events }: LayerDetailProps) {
       {/* Content */}
       <div className="relative z-10 flex-1 p-8 overflow-hidden">
         {isSandbox && events ? (
-          /* Layer 3 — Sandbox chat interface */
-          <SandboxChatView events={events} />
+          /* Layer 3 — Leaderboard + Chat two-panel layout */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+            <div className="lg:col-span-4 xl:col-span-3 h-full overflow-hidden border-r border-white/[0.06] pr-4">
+              <SandboxLeaderboard
+                events={events}
+                selectedMoveId={selectedMoveId}
+                onSelectMove={handleSelectMove}
+              />
+            </div>
+            <div className="lg:col-span-8 xl:col-span-9 h-full overflow-hidden">
+              <SandboxChatView
+                events={events}
+                selectedMoveId={selectedMoveId}
+                onSelectMove={handleSelectMove}
+              />
+            </div>
+          </div>
         ) : (
           /* Standard layout: agents + artifacts */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full overflow-y-auto custom-scrollbar">

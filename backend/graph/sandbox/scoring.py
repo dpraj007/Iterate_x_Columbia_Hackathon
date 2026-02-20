@@ -1,5 +1,5 @@
 """
-Scoring logic — 4 metrics, aggregation after 10 rounds.
+Scoring logic — 4 metrics, aggregation after negotiation rounds.
 
 See: docs/architecture/LLD_sandbox.md § 6
 """
@@ -69,6 +69,7 @@ async def score_move(state: SandboxState) -> dict:
         "total_score": total,
         "status_updates": [
             {"event": "sandbox_scored", "move": move["move_id"],
+             "title": move.get("title", ""),
              "score": total, "breakdown": scores_by_agent}
         ],
     }

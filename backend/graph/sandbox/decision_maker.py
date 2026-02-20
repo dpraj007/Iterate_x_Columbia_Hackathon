@@ -1,11 +1,15 @@
 """
-Decision maker agent logic — ONE DM responds per round (round-robin).
+Decision maker agent logic — ALL DMs respond in parallel each round.
 
-Round 1 → D1, Round 2 → D2, Round 3 → D3, Round 4 → D1, ...
+Each round, after the critic speaks, all 3 decision makers respond
+simultaneously.  They see the full conversation through the critic's
+latest message (and all prior rounds) but NOT each other's current-round
+responses.
 
 See: docs/architecture/LLD_sandbox.md § 5.2
 """
 
+import asyncio
 import logging
 import time
 from agents.base import call_llm
@@ -15,60 +19,70 @@ from models.state import SandboxState
 
 log = logging.getLogger("sandbox.dm")
 
-NUM_DMS = len(DECISION_MAKER_PERSONAS)
 
-
-async def dm_respond(state: SandboxState) -> dict:
+async def all_dms_respond(state: SandboxState) -> dict:
     """
-    Exactly ONE decision maker responds per round, rotating round-robin.
-    The DM reads the full shared conversation and the move document.
+    All 3 decision makers respond in parallel (asyncio.gather).
+    Each DM sees the same conversation snapshot — up through the
+    critic's latest message — so they do not influence each other
+    within the same round.
     """
     move = state["move_document"]
     move_id = move.get("move_id", "?")
     round_num = state["current_round"]
     conversation = state["conversation"]
+    transcript = format_transcript(conversation)
 
-    # Round-robin: round 1 → index 0 (D1), round 2 → index 1 (D2), etc.
-    dm_index = (round_num - 1) % NUM_DMS
-    dm_persona = DECISION_MAKER_PERSONAS[dm_index]
-    dm_id = dm_persona["id"]
-    dm_name = dm_persona["name"]
-
-    log.info("[%s] DM round %d START — %s (%s)", move_id, round_num, dm_id, dm_name)
+    log.info("[%s] All DMs round %d START", move_id, round_num)
     start = time.time()
 
-    transcript = format_transcript(conversation)
-    prompt = f"""
-You are defending this business move for {state['ticker']}:
+    async def _single_dm(dm_persona):
+        dm_id = dm_persona["id"]
+        dm_name = dm_persona["name"]
+        log.info("[%s]   %s (%s) — calling LLM", move_id, dm_id, dm_name)
+
+        prompt = f"""
+You are in a boardroom discussion about this business move for {state['ticker']}:
 
 {move['content']}
 
-Here is the negotiation transcript so far:
+Here is the full negotiation transcript so far:
 {transcript}
 
-Respond to the critic's latest points. Defend the move where you believe
-it has merit, and concede where the critic makes valid points.
+Respond to the critic's latest points. You may also engage with arguments
+made by other decision makers in prior rounds. Defend the move where you
+believe it has merit, and concede where the critic makes valid points.
 
 Be concise — respond in 2-3 paragraphs. Address the critic's strongest new point first.
 """
 
-    response = await call_llm(
-        system_prompt=dm_persona["system_prompt"],
-        user_prompt=prompt,
-        max_tokens=2048,
+        response = await call_llm(
+            system_prompt=dm_persona["system_prompt"],
+            user_prompt=prompt,
+            max_tokens=2048,
+        )
+        return dm_id, response
+
+    results = await asyncio.gather(
+        *[_single_dm(p) for p in DECISION_MAKER_PERSONAS]
     )
 
     elapsed = time.time() - start
-    log.info("[%s] DM round %d DONE — %s (%.1fs, %d chars)",
-             move_id, round_num, dm_id, elapsed, len(response))
+    log.info("[%s] All DMs round %d DONE (%.1fs)", move_id, round_num, elapsed)
 
-    entry = {"role": dm_id, "content": response, "round": round_num}
+    new_entries = []
+    status_messages = []
+    for dm_id, response in results:
+        log.info("[%s]   %s — %d chars", move_id, dm_id, len(response))
+        entry = {"role": dm_id, "content": response, "round": round_num}
+        new_entries.append(entry)
+        status_messages.append(entry)
 
     return {
-        "conversation": conversation + [entry],
+        "conversation": conversation + new_entries,
         "status_updates": [
             {"event": "sandbox_round", "move": move["move_id"],
              "round": round_num, "status": "dm_responded",
-             "messages": [{"role": dm_id, "content": response, "round": round_num}]}
+             "messages": status_messages}
         ],
     }
